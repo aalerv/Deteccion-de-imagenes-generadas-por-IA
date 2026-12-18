@@ -1,0 +1,20 @@
+{
+  "sin_ADM": "clip_L14:c13 [{\"C\": 0.0001, \"tipo\": \"logistica\"}] || clip_L14_recorte:cp13-23m [{\"C\": 0.0003, \"tipo\": \"logistica\"}]",
+  "sin_BigGAN": "clip_L14:c13 [{\"C\": 0.0001, \"tipo\": \"logistica\"}] || clip_L14_recorte:cp13-23m [{\"C\": 0.001, \"tipo\": \"logistica\"}]",
+  "sin_GLIDE": "clip_L14:c13 [{\"C\": 0.0001, \"tipo\": \"logistica\"}] || clip_L14_recorte:cp13-23m [{\"C\": 0.0003, \"tipo\": \"logistica\"}]",
+  "sin_Midjourney": "clip_L14:cp13 [{\"C\": 0.0003, \"tipo\": \"logistica\"}] || clip_L14_recorte:cp13-23m [{\"C\": 0.0003, \"tipo\": \"logistica\"}]",
+  "sin_SD15": "clip_L14:c13 [{\"C\": 0.0001, \"tipo\": \"logistica\"}] || clip_L14_recorte:cp13-23m [{\"C\": 0.001, \"tipo\": \"logistica\"}]",
+  "sin_VQDM": "clip_L14:c13 [{\"C\": 0.0003, \"tipo\": \"logistica\"}] || clip_L14_recorte:cp13-23m [{\"C\": 0.0001, \"tipo\": \"logistica\"}]",
+  "sin_Wukong": "clip_L14:c13 [{\"C\": 0.0001, \"tipo\": \"logistica\"}] || clip_L14_recorte:cp13-23m [{\"C\": 0.0003, \"tipo\": \"logistica\"}]",
+  "global": "clip_L14:c13 [{\"C\": 0.0001, \"tipo\": \"logistica\"}] || clip_L14_recorte:cp13-23m [{\"C\": 0.0003, \"tipo\": \"logistica\"}]",
+  "umbrales": {
+    "sin_ADM": 0.35,
+    "sin_BigGAN": 0.35,
+    "sin_GLIDE": 0.35,
+    "sin_Midjourney": 0.4,
+    "sin_SD15": 0.3,
+    "sin_VQDM": 0.35,
+    "sin_Wukong": 0.35,
+    "global": 0.35
+  }
+}
