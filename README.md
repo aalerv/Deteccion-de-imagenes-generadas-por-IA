@@ -147,6 +147,15 @@ Cada idea se probó primero con la validación anidada y se descartó si no mejo
 | Entrenar solo con doble JPEG (sin mezcla) | 0,885 de media: falla con las falsas PNG sin comprimir | Sustituido por la mezcla |
 CLIP ViT-H/14, SigLIP2, DINOv2-g y ViT-bigG no se llegaron a probar por tiempo: cada extractor nuevo cuesta varias extracciones de 35.000 imágenes.
 
+## Vídeo
+
+El detector también se probó con vídeo, en [DeepAction v1](https://huggingface.co/datasets/faridlab/deepaction_v1), que tiene 100 vídeos reales de Pexels y seis generadores: AnimateDiff, CogVideoX, Runway, Stable Diffusion, Veo y VideoPoet. Cada vídeo se reduce a 8 fotogramas con ffmpeg y la probabilidad del vídeo es la media de la de sus fotogramas.
+
+- **Tal cual no sirve.** Marca como IA casi todos los vídeos reales: exactitud 0,505, aunque con AUC 0,86.
+- **Con una sonda lineal entrenada con vídeos** sobre las mismas capas congeladas de CLIP, la exactitud llega a 0,951 y a 0,920 de media con un generador no visto. Se evalúa siempre en acciones distintas de las de entrenamiento, con reales y falsos igualados a 512 px y H.264.
+
+Método, tablas y limitaciones en [`video/README.md`](video/README.md).
+
 ## Interfaz web y API
 
 Arranca con doble clic en `iniciar_api.bat` (Windows). El lanzador comprueba que existen el entorno `.venv` y el modelo, y abre el navegador en `http://127.0.0.1:8000` cuando el modelo ha cargado. Si ya estaba abierto en otra ventana, solo abre el navegador. Para otro puerto, `set PUERTO=8001` antes de lanzarlo.
@@ -248,6 +257,7 @@ app.py                     demo en Streamlit
 tests/                     pruebas de la API y datos de juguete
 imagenes/                  capturas de la interfaz
 resultados/                CSV por método y protocolo, registro de validación y diario
+video/                     detector de vídeo: fotogramas, evaluación en DeepAction y sonda de vídeo
 ```
 
 ## Limitaciones
