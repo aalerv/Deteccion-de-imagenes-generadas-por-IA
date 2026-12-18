@@ -9,3 +9,5 @@ venv/
 logs/
 data_juguete/
 .pytest_cache/
+eval_modernos/datos/
+eval_modernos/*.log
