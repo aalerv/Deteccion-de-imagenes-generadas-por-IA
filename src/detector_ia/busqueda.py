@@ -39,11 +39,41 @@ JPEG_DOBLE = "fi+90"  # criterio de entrenamiento y validacion (ver extractores.
 MEZCLA = "0|" + JPEG_DOBLE
 
 
-def _condiciones(jpeg) -> list:
-    """Condiciones de recompresion de los rasgos de entrenamiento ("0|fi+90" = las dos)."""
-    if jpeg is None or "|" not in str(jpeg):
-        return [jpeg]
-    return [None if c in ("0", "") else (int(c) if c.isdigit() else c) for c in str(jpeg).split("|")]
+def _jpeg(c: str):
+    return None if c in ("0", "", "None") else (int(c) if c.isdigit() else c)
+
+
+def _condiciones(jpeg) -> list[tuple[str, object]]:
+    """Condiciones de los rasgos de entrenamiento como (perturbacion, recompresion previa).
+
+    "0|fi+90" = archivos tal cual y doble JPEG; "mitad@0" = reducida a la mitad;
+    "mitad@fi+90" = doble JPEG y despues reducida.
+    """
+    if jpeg is None:
+        return [("original", None)]
+    conds = []
+    for c in str(jpeg).split("|"):
+        pert, _, jp = c.rpartition("@")
+        conds.append((pert or "original", _jpeg(jp)))
+    return conds
+
+
+# Condiciones de la tabla de robustez en validacion: (perturbacion, recompresion previa).
+# Con "fi+..." las falsas llevan antes un JPEG como el de las reales, para no medir el formato.
+ROBUSTEZ = {
+    "original": ("original", None),
+    "doble_jpeg": ("original", JPEG_DOBLE),
+    "jpeg90": ("jpeg90", JPEG_DOBLE),
+    "jpeg75": ("jpeg75", JPEG_DOBLE),
+    "jpeg50": ("jpeg50", JPEG_DOBLE),
+    "webp80": ("webp80", "fi+90"),
+    "avif60": ("avif60", "fi+90"),
+    "heic60": ("heic60", "fi+90"),
+    "mitad": ("mitad", None),
+    "cuarto": ("cuarto", None),
+    "recorte": ("recorte", None),
+    "desenfoque": ("desenfoque", None),
+}
 
 
 class Banco:
@@ -97,7 +127,7 @@ class Banco:
     def entrenamiento(self, rasgo: str, idx: np.ndarray, y: np.ndarray, jpeg=None):
         """Rasgos y etiquetas de entrenamiento; con mezcla, cada imagen en cada condicion."""
         conds = _condiciones(jpeg)
-        X = np.concatenate([self.matriz(rasgo, "train", "original", c)[idx] for c in conds])
+        X = np.concatenate([self.matriz(rasgo, "train", pe, c)[idx] for pe, c in conds])
         return X, np.tile(y, len(conds))
 
     def olvidar(self, redes: bool = False):
@@ -132,12 +162,11 @@ class Banco:
         idxs_m = [np.concatenate([ix + k * n_train for k in range(len(conds))]) for ix in idxs]
         y_m = np.tile(y, len(conds))
         for j, (r, cab) in enumerate(miembros):
-            X = np.concatenate([self.matriz(r, "train", "original", c) for c in conds]) if len(conds) > 1 \
-                else self.matriz(r, "train", "original", jpeg)
+            X = np.concatenate([self.matriz(r, "train", pe, c) for pe, c in conds])
             # jpeg_eval = 0: valida con los archivos originales (reales JPEG, falsas PNG);
             # sin jpeg_eval valida en la ultima condicion de entrenamiento
             if jpeg_eval is None:
-                Xe = X if len(conds) == 1 else self.matriz(r, "train", "original", conds[-1])
+                Xe = X if len(conds) == 1 else self.matriz(r, "train", *conds[-1])
             else:
                 Xe = self.matriz(r, "train", "original", jpeg_eval or None)
             if cab.get("tipo", "logistica") == "logistica":
@@ -150,6 +179,62 @@ class Banco:
         if umbrales is not None:
             return {u: self._puntuar(probs, pares, u) for u in umbrales}
         return self._puntuar(probs, pares, 0.5)
+
+    def robustez(self, miembros: list[tuple[str, dict]], jpeg, condiciones: list[str] | None = None,
+                 n_falsas: int = 1000, umbral: float = 0.5) -> pd.DataFrame:
+        """Exactitud de validacion en cada condicion de ROBUSTEZ, con el mismo esquema de pares.
+
+        Para abaratar, se valida con las 2.000 reales de validacion y las primeras
+        n_falsas falsas de cada generador (rasgos extraidos solo para ese subconjunto).
+        """
+        condiciones = condiciones or list(ROBUSTEZ)
+        gens = self.gens
+        sub = np.r_[self.reales_val, np.concatenate([self.idx_gen[g][:n_falsas] for g in gens])]
+        pos = {g: len(self.reales_val) + i * n_falsas + np.arange(n_falsas) for i, g in enumerate(gens)}
+        nr, ns = len(self.reales_val), len(sub)
+        df_sub = self.train.iloc[sub].reset_index(drop=True)
+        pares = list(itertools.combinations(gens, 2))
+        conds = _condiciones(jpeg)
+        n_train = len(self.train)
+        idxs, evals = [], []
+        for a, b in pares:
+            falsas = np.concatenate([self.idx_gen[g] for g in gens if g not in (a, b)])
+            ix = np.r_[self.reales_ent[:len(falsas)], falsas]
+            idxs.append(np.concatenate([ix + k * n_train for k in range(len(conds))]))
+            base = np.r_[np.arange(nr), pos[a], pos[b]]
+            evals.append(np.concatenate([base + k * ns for k in range(len(condiciones))]))
+        y = np.r_[np.zeros(len(idxs[0]) // (2 * len(conds))), np.ones(len(idxs[0]) // (2 * len(conds)))]
+        y = np.tile(y, len(conds))
+        probs = []
+        for r, cab in miembros:
+            X = np.concatenate([self.matriz(r, "train", pe, c) for pe, c in conds])
+            Xe = np.concatenate([self._matriz_df(r, df_sub, *ROBUSTEZ[c]) for c in condiciones])
+            probs.append(_logistica_pares(X, idxs, evals, y, cab, Xe))
+        probs = np.mean(probs, 0)  # pares x (condiciones * (nr + 2 n_falsas))
+        filas = []
+        largo = nr + 2 * n_falsas
+        for k, c in enumerate(condiciones):
+            accs, ar, af = [], [], []
+            for i, (a, b) in enumerate(pares):
+                p = probs[i, k * largo:(k + 1) * largo]
+                for pv in (p[nr:nr + n_falsas], p[nr + n_falsas:]):
+                    accs.append(_metricas(p[:nr], pv, umbral)[0])
+                    ar.append(np.mean(p[:n_falsas] < umbral))
+                    af.append(np.mean(pv >= umbral))
+            filas.append({"condicion": c, "acc": np.mean(accs), "acc_real": np.mean(ar), "acc_falsa": np.mean(af)})
+        return pd.DataFrame(filas)
+
+    def _matriz_df(self, rasgo: str, df: pd.DataFrame, perturbacion: str, jpeg) -> np.ndarray:
+        """Rasgos de un subconjunto de imagenes (sin pasar por la cache en memoria del banco)."""
+        clave = (rasgo, "sub", len(df), perturbacion, jpeg)
+        if clave not in self._memo:
+            partes = []
+            for parte in rasgo.split("+"):
+                ext, sel = parte.split(":")
+                capas, final = extractores.rasgos(df, ext, perturbacion, jpeg)
+                partes.append(extractores.seleccionar(capas, final, sel))
+            self._memo[clave] = np.ascontiguousarray(np.concatenate(partes, 1), dtype=np.float32)
+        return self._memo[clave]
 
     def _puntuar(self, probs: np.ndarray, pares: list, umbral: float) -> dict:
         gens = self.gens

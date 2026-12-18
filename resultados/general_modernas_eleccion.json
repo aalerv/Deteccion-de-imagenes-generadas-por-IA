@@ -1,0 +1,5 @@
+{
+  "global": "clip_L14q:c13 [{\"C\": 0.0003, \"tipo\": \"logistica\"}] || clip_L14q_recorte:cp13-23m [{\"C\": 0.001, \"tipo\": \"logistica\"}] || clip_L14q_recorte:cp8-12m [{\"C\": 0.001, \"tipo\": \"logistica\"}]",
+  "modernas": 0.4,
+  "umbral": 0.3
+}

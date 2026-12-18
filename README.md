@@ -5,13 +5,14 @@
 ![OpenCLIP](https://img.shields.io/badge/OpenCLIP-ViT--L%2F14-412991)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
-![Exactitud](https://img.shields.io/badge/exactitud%20generador%20no%20visto-97%25-brightgreen)
+![Exactitud](https://img.shields.io/badge/exactitud%20generador%20no%20visto-97%2C4%25-brightgreen)
+![OpenFake](https://img.shields.io/badge/OpenFake%202024--2025-85%2C8%25-green)
 
 Un detector de imágenes sintéticas suele funcionar muy bien con el generador con el que se entrenó y bastante peor con uno nuevo. En la práctica el generador nuevo es justo el que importa, así que este proyecto mide la generalización de forma explícita: se entrena con unos generadores y se evalúa con otro que el modelo no ha visto nunca.
 
-El detector final usa **CLIP ViT-L/14 congelado** y dos sondas lineales sobre sus capas intermedias, cuyas probabilidades se promedian. Se entrena con cada imagen dos veces, tal cual y con doble compresión JPEG, para que no pueda aprender el formato del archivo en lugar del contenido. Todas las decisiones (capas, regularización, ensemble, umbral) se tomaron con una validación anidada que solo usa la partición de entrenamiento. El modelo publicado se evaluó en prueba una sola vez, al final (un intento anterior con otro criterio de recompresión queda explicado en Limitaciones).
+El detector usa **CLIP ViT-L/14 congelado** y tres sondas lineales sobre sus capas intermedias, cuyas probabilidades se promedian. Se entrena con cada imagen dos veces, tal cual y con doble compresión JPEG, para que no pueda aprender el formato del archivo en lugar del contenido. Además, el 40 % de las fotos reales de entrenamiento son **fotos actuales** (Unsplash y COCO), porque con solo ImageNet el detector confundía la fotografía moderna con IA. Todas las decisiones (capas, regularización, ensemble, proporción de fotos actuales, umbral) se tomaron con una validación anidada que solo usa datos de entrenamiento. Cada versión del modelo se evaluó en prueba una sola vez (las dos consultas, y un intento anterior con otro criterio de recompresión, están en el [diario](resultados/DIARIO.md)).
 
-**Resultado:** 0,970 de exactitud media en el generador no visto (dejar uno fuera, prueba 1:1, siete pliegues). Una ResNet-50 afinada da 0,912 y la sonda lineal clásica sobre el embedding final de CLIP, 0,881. Además, el detector no depende del formato del archivo: con todo recomprimido en JPEG 90 mantiene 0,968, cuando la ResNet-50 cae a 0,661.
+**Resultado:** 0,974 de exactitud media en el generador no visto (dejar uno fuera, prueba 1:1, siete pliegues). Una ResNet-50 afinada da 0,912 y la sonda lineal clásica sobre el embedding final de CLIP, 0,881. El detector no depende del formato del archivo: con todo recomprimido en JPEG 90 da 0,952, cuando la ResNet-50 cae a 0,661. Con **19 generadores de 2024-2025** que nunca vio ([OpenFake](eval_modernos/README.md): Flux, Midjourney 6, DALL-E 3, Imagen 4, GPT Image 1...) acierta el 85,8 %, y reconoce como reales el 97,6 % de las fotos actuales de prueba.
 
 Incluye una **interfaz web** y una **API REST** que aceptan fotos en casi cualquier formato (JPEG, PNG, WEBP, BMP, GIF, TIFF, HEIC y AVIF) y responden si la imagen parece real o generada.
 
@@ -110,6 +111,43 @@ Qué aporta cada pieza, en test:
 - La mezcla no mejora la exactitud con los archivos originales. Lo que hace es que la exactitud no se hunda al recomprimir: el embedding final pasa de 0,789 a 0,899 en JPEG 90.
 
 Tablas completas por generador y perturbación: [`resultados/resumen.md`](resultados/resumen.md).
+
+## Segunda versión: fotos reales actuales
+
+La [prueba con generadores recientes](eval_modernos/README.md) destapó un fallo que Tiny-GenImage no podía mostrar: el primer modelo detectaba el 95 % de las falsas de 2024-2025, pero solo reconocía como reales el 15 % de las fotos de stock de Pexels. Todas sus reales eran de ImageNet, y la fotografía actual, limpia y bien iluminada, se le parecía más a una imagen generada.
+
+**Datos.** Se añadieron 14.000 fotos reales actuales, de fuentes distintas de las de esa prueba, para que siga siendo externa:
+- 8.998 de [Unsplash](https://unsplash.com/data) (Lite Dataset, cuya licencia permite usarlas para entrenar modelos). Solo fotos con datos de cámara en el EXIF, a 1536 px.
+- Las 5.000 de [COCO 2017](https://cocodataset.org) val (Flickr, licencias Creative Commons).
+
+`scripts/descargar_reales_modernas.py` las vuelve a bajar; no se suben al repositorio. Se reparten de forma fija por el nombre del archivo: 70 % para entrenar, 15 % para validar y 15 % de prueba, que no se usó para elegir nada.
+
+**Cómo se eligió.** En la validación anidada de 21 pares, una parte de las reales de entrenamiento se sustituye por fotos actuales, de modo que el entrenamiento sigue 1:1. Se mide la exactitud frente a los generadores no vistos con reales de ImageNet y con reales actuales, y se elige por la media de las dos.
+
+| Validación | Exactitud (reales ImageNet) | Exactitud (reales actuales) | Fotos de Unsplash bien |
+|---|---:|---:|---:|
+| Sin fotos actuales | 0,975 | 0,671 | 5 % |
+| 20 % de fotos actuales | 0,963 | 0,946 | 91 % |
+| **40 % de fotos actuales (elegido, con una sonda más)** | 0,963 | 0,970 | 97 % |
+| 60 % de fotos actuales | 0,950 | 0,965 | 98 % |
+
+También se corrigió la activación de CLIP: los pesos de OpenAI usan QuickGELU, y open_clip cargaba el modelo con GELU. Con la activación correcta, la validación del ensemble sube de 0,961 a 0,965. Una tercera sonda, sobre las capas 8 a 12 del recorte, aporta medio punto más.
+
+**Resultados en prueba** (segunda y última consulta del test, anotada antes en el diario):
+
+| | Primer modelo | **Modelo general** |
+|---|---:|---:|
+| Tiny-GenImage, generador no visto (exactitud / F1 / AUC) | 0,970 / 0,970 / 0,995 | **0,974 / 0,974 / 0,997** |
+| JPEG 90 / 75 / 50 | 0,968 / 0,970 / 0,940 | 0,952 / 0,955 / 0,916 |
+| Doble JPEG / mitad | 0,972 / 0,693 | 0,963 / 0,668 |
+| Entrenado solo con SD 1.5 | **0,899** | 0,838 |
+| Fotos actuales de prueba reconocidas como reales (2.100) | sin medir (5 % de Unsplash en validación) | **97,6 %** (Unsplash 97,0 %, COCO 98,8 %) |
+| OpenFake, 19 generadores de 2024-2025: exactitud / AUC | 0,776 / 0,896 | **0,858 / 0,939** |
+| OpenFake: reales de Pexels bien | 15 % | **75 %** |
+| OpenFake: falsas detectadas | **95 %** | 86 % |
+| OpenFake solo con reales de LAION | **0,922** | 0,897 |
+
+El modelo general gana donde más importa para la API: falla mucho menos con fotos reales actuales. A cambio, pierde 1-2 puntos con JPEG fuerte y en el protocolo de un solo generador, y detecta algo menos de falsas recientes. Los que más se le escapan son Midjourney 6 (47 % detectadas), Seedream 4 (40 %), GPT Image 1 (65 %) y DALL-E 3 (71 %). Es el modelo que usan la API y la interfaz. El primero se puede volver a entrenar con `python scripts/entrenar_app.py` sin `--modernas`.
 
 ## El atajo del formato
 
@@ -225,8 +263,13 @@ python scripts/buscar_lote.py --mezcla
 python scripts/evaluar_final.py --nombre clip_capas_mezcla_umbral --anidado --umbral validado
 python scripts/resumen.py
 
-# modelo de la app y de la API (los siete generadores)
-python scripts/entrenar_app.py
+# modelo general: fotos reales actuales en el entrenamiento
+python scripts/descargar_reales_modernas.py
+python scripts/evaluar_general.py --nombre general_modernas --modernas 0.4 --umbral 0.3 --config "clip_L14q:c13 [{\"C\": 0.0003, \"tipo\": \"logistica\"}] || clip_L14q_recorte:cp13-23m [{\"C\": 0.001, \"tipo\": \"logistica\"}] || clip_L14q_recorte:cp8-12m [{\"C\": 0.001, \"tipo\": \"logistica\"}]"
+
+# modelo de la app y de la API (los siete generadores; misma --config)
+python scripts/entrenar_app.py --modernas 0.4 --umbral 0.3 --config "..."
+python scripts/evaluar_openfake.py --modelo modelos/detector.pt --nombre general_modernas
 streamlit run app.py
 ```
 
@@ -242,6 +285,8 @@ src/detector_ia/
   sonda.py                 regresión logística en GPU (también por lotes) y MLP
   busqueda.py              validación anidada, registro y evaluación en test
   detector.py              detector final guardado en un archivo (app y API)
+  modernas.py              fotos reales actuales (Unsplash y COCO) en entrenamiento y validación
+  lora.py                  afinado con LoRA de CLIP (piloto pendiente)
   web/                     interfaz web (HTML, CSS y JS sin dependencias externas)
   afinado.py               afinado parcial de CLIP (piloto descartado)
   rasgos.py, resnet.py     líneas base: espectro de frecuencia, CLIP final y ResNet-50
@@ -250,7 +295,10 @@ scripts/
   experimento.py           líneas base
   buscar.py, buscar_lote.py  búsqueda con validación anidada
   evaluar_final.py         evaluación única en test
-  entrenar_app.py          entrena modelos/detector.pt
+  entrenar_app.py          entrena modelos/detector.pt (--modernas 0.4 para el modelo general)
+  descargar_reales_modernas.py  baja las fotos de Unsplash y COCO
+  evaluar_general.py       evaluación única en test del modelo general
+  evaluar_openfake.py      mide un modelo guardado con OpenFake (funciones de eval_modernos)
   resumen.py               tablas de resultados/resumen.md
 api.py, iniciar_api.bat    API REST e interfaz web (src/detector_ia/web)
 app.py                     demo en Streamlit
@@ -262,11 +310,11 @@ video/                     detector de vídeo: fotogramas, evaluación en DeepAc
 
 ## Limitaciones
 
-- **Reducir la imagen** sigue siendo el punto débil: a la mitad de tamaño, la exactitud baja a 0,693. Con el umbral validado, más bajo, muchas reales reducidas pasan por falsas. Con umbral 0,5 se queda en 0,787.
+- **Reducir la imagen** sigue siendo el punto débil: a la mitad de tamaño, la exactitud baja a 0,668 (0,693 con el primer modelo). Con el umbral validado, más bajo, muchas reales reducidas pasan por falsas.
 - **Otras compresiones.** El modelo solo se entrenó con JPEG. En validación, con las imágenes convertidas a WEBP (calidad 80), la exactitud baja de 0,96 a 0,904. Añadir WEBP al entrenamiento la sube a 0,932, pero baja los archivos originales de 0,962 a 0,953, así que no se hizo; esa variante se entrena con `python scripts/entrenar_app.py --jpeg "0|fi+w80|fi+90"`. HEIC y AVIF solo se probaron con ejemplos sueltos: una foto real de ImageNet convertida a HEIC con la calidad por defecto de `pillow-heif` llegó a 0,72 (se clasifica como IA). Una foto que ya nació en HEIC en un móvil no tiene esa doble compresión, pero no se ha medido.
-- Los siete generadores son de 2022 y 2023. Un buen resultado aquí no garantiza nada con generadores actuales (Flux, Midjourney v6 o posteriores, GPT-image).
+- Con generadores de 2024-2025 la exactitud baja a 0,858 (OpenFake). Midjourney 6, Seedream 4, GPT Image 1 y DALL-E 3 se detectan entre el 40 % y el 71 % de las veces, y una de cada cuatro fotos de stock de Pexels aún se toma por IA.
 - Tiny-GenImage tiene 2.500 imágenes por generador, mucho menos que GenImage completo.
-- Todas las imágenes reales vienen de ImageNet, así que el contenido y el tamaño típico de las fotos también pueden delatar la clase.
+- Las reales de entrenamiento son de ImageNet, Unsplash y COCO. Otros tipos de foto (capturas de pantalla, móviles recientes con procesado agresivo, escaneos) no se han medido.
 - La primera evaluación en test de un criterio anterior de recompresión (calidad 70-98) reveló un fallo con los archivos originales. Ese fallo se vio primero en test, aunque luego se confirmó y corrigió solo con validación. Está documentado en el diario y sus resultados se guardan aparte en `resultados/intento_fr/`. Las cifras de arriba son de una única evaluación posterior.
 
 ## Referencias

@@ -87,13 +87,42 @@ def recomprimir_jpeg(im: Image.Image, calidad: int) -> Image.Image:
         return out.convert("RGB")
 
 
+def recomprimir(im: Image.Image, formato: str, calidad: int) -> Image.Image:
+    """Guarda y vuelve a abrir la imagen con compresion con perdida (JPEG, WEBP, AVIF o HEIF)."""
+    if formato == "JPEG":
+        return recomprimir_jpeg(im, calidad)
+    if formato == "HEIF":
+        from pillow_heif import register_heif_opener
+        register_heif_opener()
+    buf = io.BytesIO()
+    im.convert("RGB").save(buf, format=formato, quality=calidad)
+    buf.seek(0)
+    with Image.open(buf) as out:
+        return out.convert("RGB")
+
+
 def perturbar(im: Image.Image, nombre: str) -> Image.Image:
-    """Aplica una de las perturbaciones de robustez a una imagen de prueba."""
+    """Aplica una de las perturbaciones de robustez a una imagen.
+
+    original, jpegQ, webpQ, avifQ, heicQ (recompresion con calidad Q), mitad y
+    cuarto (reduccion), recorte (60 % central, sin reescalar) y desenfoque
+    (gaussiano de radio 1).
+    """
     if nombre == "original":
         return im
-    if nombre.startswith("jpeg"):
-        return recomprimir_jpeg(im, int(nombre[4:]))
-    if nombre == "mitad":
+    for prefijo, formato in (("jpeg", "JPEG"), ("webp", "WEBP"), ("avif", "AVIF"), ("heic", "HEIF")):
+        if nombre.startswith(prefijo):
+            return recomprimir(im, formato, int(nombre[len(prefijo):]))
+    if nombre in ("mitad", "cuarto"):
+        f = 2 if nombre == "mitad" else 4
         w, h = im.size
-        return im.resize((max(1, w // 2), max(1, h // 2)), Image.BICUBIC)
+        return im.resize((max(1, w // f), max(1, h // f)), Image.BICUBIC)
+    if nombre == "recorte":
+        w, h = im.size
+        cw, ch = round(w * 0.6), round(h * 0.6)
+        x, y = (w - cw) // 2, (h - ch) // 2
+        return im.crop((x, y, x + cw, y + ch))
+    if nombre == "desenfoque":
+        from PIL import ImageFilter
+        return im.filter(ImageFilter.GaussianBlur(1))
     raise ValueError(f"Perturbacion desconocida: {nombre}")

@@ -28,7 +28,7 @@
       <h1>¿Real o <span class="grad">generada por IA</span>?</h1>
       <p class="lead muted">Sube una o varias fotos y el modelo estima la probabilidad de que las haya creado un generador de imágenes. Las imágenes se analizan en este equipo y no salen de él.</p>
       <ul class="stats" aria-label="Datos del modelo">
-        <li><span class="num">97,0 %</span><span class="muted small">exactitud con generadores no vistos</span></li>
+        <li><span class="num">97,4 %</span><span class="muted small">exactitud con generadores no vistos</span></li>
         <li><span class="num">8</span><span class="muted small">formatos: JPEG, PNG, WEBP, HEIC…</span></li>
         <li><span class="num" id="stat-umbral">0,35</span><span class="muted small">umbral de decisión</span></li>
       </ul>
@@ -69,25 +69,25 @@
         <div class="about-grid">
           <div class="panel">
             <h3>Cómo decide</h3>
-            <p>Usa <b>CLIP ViT-L/14</b> congelado y lee sus <b>capas intermedias</b>, que conservan más detalle de bajo nivel que la última. Dos regresiones logísticas miran la imagen de dos formas: entera y reescalada (capa 13) y un recorte central sin reducir, que conserva las huellas finas del generador (media de las capas 13 a 23). El veredicto es la media de las dos.</p>
-            <p>Se entrenó con cada imagen dos veces, tal cual y con doble compresión JPEG, para que no aprenda a distinguir el formato del archivo en lugar del contenido. El umbral de decisión (0,35) se eligió en validación.</p>
+            <p>Usa <b>CLIP ViT-L/14</b> congelado y lee sus <b>capas intermedias</b>, que conservan más detalle de bajo nivel que la última. Tres regresiones logísticas miran la imagen de dos formas: entera y reescalada (capa 13) y un recorte central sin reducir, que conserva las huellas finas del generador (media de las capas 8 a 12 y de la 13 a la 23). El veredicto es la media de las tres.</p>
+            <p>Se entrenó con cada imagen dos veces, tal cual y con doble compresión JPEG, para que no aprenda a distinguir el formato del archivo en lugar del contenido. El 40 % de las fotos reales de entrenamiento son actuales (Unsplash y COCO), para no confundir la fotografía moderna con IA. El umbral de decisión (0,30) se eligió en validación.</p>
           </div>
           <div class="panel">
             <h3>Resultados en prueba</h3>
             <table class="mini">
               <thead><tr><th>Detector</th><th class="r">Exactitud</th></tr></thead>
               <tbody>
-                <tr class="hl"><td>Este modelo</td><td class="r num">0,970</td></tr>
+                <tr class="hl"><td>Este modelo</td><td class="r num">0,974</td></tr>
                 <tr><td>ResNet-50 afinada</td><td class="r num">0,912</td></tr>
                 <tr><td>CLIP, solo la última capa</td><td class="r num">0,881</td></tr>
                 <tr><td>Espectro de frecuencia</td><td class="r num">0,732</td></tr>
               </tbody>
             </table>
-            <p class="hint">Media en el generador que el modelo no vio al entrenar (siete pliegues, tantas reales como falsas). F1 0,970 y AUC 0,995. Con todo recomprimido en JPEG 90 mantiene 0,968.</p>
+            <p class="hint">Media en el generador que el modelo no vio al entrenar (siete pliegues, tantas reales como falsas). F1 0,974 y AUC 0,997. Con todo recomprimido en JPEG 90 da 0,952. El 97,6 % de las fotos actuales de prueba se reconoce como real, y con 19 generadores de 2024-2025 (OpenFake) acierta el 85,8 %.</p>
           </div>
           <div class="panel">
             <h3>Con qué se entrenó</h3>
-            <p>Tiny-GenImage: fotos reales de ImageNet e imágenes de siete generadores de 2022 y 2023.</p>
+            <p>Tiny-GenImage (fotos reales de ImageNet e imágenes de siete generadores de 2022 y 2023) y 5.600 fotos reales actuales de Unsplash y COCO.</p>
             <div class="tags">
               <span>ADM</span><span>BigGAN</span><span>GLIDE</span><span>Midjourney</span><span>Stable Diffusion 1.5</span><span>VQDM</span><span>Wukong</span>
             </div>
@@ -95,9 +95,9 @@
           <div class="panel warn-panel">
             <h3>Limitaciones</h3>
             <ul>
-              <li>Las imágenes <b>reducidas</b> de tamaño engañan al modelo: a la mitad de resolución la exactitud baja a 0,693.</li>
+              <li>Las imágenes <b>reducidas</b> de tamaño engañan al modelo: a la mitad de resolución la exactitud baja a 0,668.</li>
               <li>Una foto real convertida a <b>WEBP o HEIC</b> puede subir de probabilidad (0,904 de exactitud en WEBP; en HEIC una foto real llegó a 0,72).</li>
-              <li>Solo conoce generadores <b>anteriores a 2024</b>. Con Flux, Midjourney v6 o posteriores no hay garantías.</li>
+              <li>Con generadores de <b>2024-2025</b> acierta el 86 % de las falsas, pero se le escapan más de la mitad de Midjourney 6 y Seedream 4. Una de cada cuatro fotos de stock muy pulidas (Pexels) aún se toma por IA.</li>
               <li>Capturas de pantalla, recortes y filtros también mueven la probabilidad. Úsalo como un indicio, no como una prueba.</li>
             </ul>
           </div>

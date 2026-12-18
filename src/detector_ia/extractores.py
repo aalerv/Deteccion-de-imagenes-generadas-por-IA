@@ -56,6 +56,14 @@ class Extractor:
 CATALOGO = {e.nombre: e for e in [
     Extractor("clip_L14", "open_clip", "ViT-L-14", "openai"),
     Extractor("clip_L14_recorte", "open_clip", "ViT-L-14", "openai", prep="recorte"),
+    # Los pesos de OpenAI se entrenaron con QuickGELU; sin forzarlo, open_clip usa GELU
+    # y las activaciones intermedias se desvian un poco de las originales.
+    Extractor("clip_L14q", "open_clip", "ViT-L-14", "openai", extra={"force_quick_gelu": True}),
+    Extractor("clip_L14q_recorte", "open_clip", "ViT-L-14", "openai", prep="recorte",
+              extra={"force_quick_gelu": True}),
+    Extractor("clip_L14q_336", "open_clip", "ViT-L-14-336", "openai", lote=32, extra={"force_quick_gelu": True}),
+    Extractor("clip_L14q_336_recorte", "open_clip", "ViT-L-14-336", "openai", prep="recorte", lote=32,
+              extra={"force_quick_gelu": True}),
     Extractor("clip_L14_recorte5", "open_clip", "ViT-L-14", "openai", prep="recorte5", lote=16),
     Extractor("clip_L14_336", "open_clip", "ViT-L-14-336", "openai", lote=32),
     Extractor("clip_H14_laion", "open_clip", "ViT-H-14", "laion2b_s32b_b79k", lote=32),
@@ -113,11 +121,13 @@ class _Red:
 
     def __init__(self, ex: Extractor, disp: str):
         self.ex, self.disp = ex, disp
+        # fp16 en GPU; en CPU fp16 es muchisimo mas lento, asi que float32
+        self.tipo = torch.float16 if str(disp).startswith("cuda") else torch.float32
         self.capturas = []
         if ex.fuente == "open_clip":
             import open_clip
-            modelo, _, prep = open_clip.create_model_and_transforms(ex.modelo, pretrained=ex.pesos)
-            self.modelo = modelo.visual.eval().to(disp).half()
+            modelo, _, prep = open_clip.create_model_and_transforms(ex.modelo, pretrained=ex.pesos, **ex.extra)
+            self.modelo = modelo.visual.eval().to(disp).to(self.tipo)
             v = self.modelo
             if hasattr(v, "transformer"):
                 self.bloques = list(v.transformer.resblocks)
@@ -133,7 +143,7 @@ class _Red:
         else:
             import timm
             modelo = timm.create_model(ex.modelo, pretrained=True, num_classes=0, **ex.extra)
-            self.modelo = modelo.eval().to(disp).half()
+            self.modelo = modelo.eval().to(disp).to(self.tipo)
             cfg = timm.data.resolve_data_config(model=modelo)
             if "img_size" in ex.extra:
                 cfg["input_size"] = (3, ex.extra["img_size"], ex.extra["img_size"])
@@ -174,7 +184,7 @@ class _Red:
             k = x.shape[1]
             x = x.flatten(0, 1)
         self.capturas = []
-        f = self.final(x.to(self.disp).half()).float()
+        f = self.final(x.to(self.disp, self.tipo)).float()
         f = torch.nn.functional.normalize(f, dim=-1)
         capas = torch.stack(self.capturas, 1) if self.capturas else None
         if k > 1:
@@ -329,7 +339,12 @@ def seleccionar(capas, final, sel: str) -> np.ndarray:
     tok = {"c": [0], "p": [1], "cp": [0, 1]}[m.group(1)]
     a = int(m.group(2))
     ls = list(range(a, int(m.group(3)) + 1)) if m.group(3) else [a]
-    bloque = np.asarray(capas[:, ls][:, :, tok], dtype=np.float32)  # n, L, T, d
-    if m.group(4) == "m":
-        bloque = bloque.mean(1, keepdims=True)
-    return bloque.reshape(len(bloque), -1)
+    media = m.group(4) == "m"
+    n, d = len(capas), capas.shape[-1]
+    salida = np.empty((n, (1 if media else len(ls)) * len(tok) * d), dtype=np.float32)
+    for i in range(0, n, 2000):  # por trozos, para no cargar todas las capas a la vez en float32
+        bloque = np.asarray(capas[i:i + 2000, ls][:, :, tok], dtype=np.float32)  # n, L, T, d
+        if media:
+            bloque = bloque.mean(1, keepdims=True)
+        salida[i:i + 2000] = bloque.reshape(len(bloque), -1)
+    return salida
