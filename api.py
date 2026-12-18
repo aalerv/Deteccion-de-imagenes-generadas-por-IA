@@ -3,6 +3,7 @@
     uvicorn api:app --host 127.0.0.1 --port 8000
 
 Endpoints:
+    GET  /                 redirige a /docs (documentacion interactiva)
     GET  /salud            estado y modelo cargado
     POST /detectar         un archivo (campo "archivo")
     POST /detectar/lote    varios archivos (campo "archivos")
@@ -16,6 +17,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import RedirectResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 RAIZ = Path(__file__).resolve().parent
@@ -76,6 +78,12 @@ def respuesta(p: float, nombre: str | None = None) -> dict:
     if nombre is not None:
         r = {"archivo": nombre, **r}
     return r
+
+
+@app.get("/", include_in_schema=False)
+def inicio():
+    """La raiz lleva a la documentacion interactiva, donde se pueden subir imagenes."""
+    return RedirectResponse("/docs")
 
 
 @app.get("/salud")

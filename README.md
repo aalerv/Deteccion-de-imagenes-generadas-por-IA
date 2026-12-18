@@ -147,7 +147,9 @@ CLIP ViT-H/14, SigLIP2, DINOv2-g y ViT-bigG no se llegaron a probar por tiempo: 
 
 ## API
 
-Arranca la API con `iniciar_api.bat` (Windows) o con:
+Arranca la API con doble clic en `iniciar_api.bat` (Windows): comprueba que existen el entorno `.venv` y el modelo, y abre el navegador en la documentación interactiva (`http://127.0.0.1:8000/docs`) cuando el modelo ha cargado. Ahí se puede subir una foto desde `POST /detectar` con "Try it out". La raíz `http://127.0.0.1:8000` también lleva a `/docs`. Si la API ya estaba abierta en otra ventana, solo abre el navegador. Para otro puerto, `set PUERTO=8001` antes de lanzarlo. La app de Streamlit se abre igual con `iniciar_app.bat`.
+
+En otros sistemas:
 
 ```bash
 uvicorn api:app --host 127.0.0.1 --port 8000

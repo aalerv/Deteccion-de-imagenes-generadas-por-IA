@@ -95,3 +95,9 @@ def test_modelo_real():
         r = c.post("/detectar", files={"archivo": ("x.jpg", _imagen("JPEG"))})
         assert r.status_code == 200
         assert 0 <= r.json()["probabilidad_ia"] <= 1
+
+
+def test_raiz_lleva_a_docs(cliente):
+    r = cliente.get("/", follow_redirects=False)
+    assert r.status_code in (302, 307)
+    assert r.headers["location"] == "/docs"
