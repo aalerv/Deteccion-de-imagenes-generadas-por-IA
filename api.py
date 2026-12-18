@@ -1,0 +1,111 @@
+"""API REST: recibe imagenes y dice si parecen reales o generadas por IA.
+
+    uvicorn api:app --host 127.0.0.1 --port 8000
+
+Endpoints:
+    GET  /salud            estado y modelo cargado
+    POST /detectar         un archivo (campo "archivo")
+    POST /detectar/lote    varios archivos (campo "archivos")
+"""
+from __future__ import annotations
+
+import io
+import os
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
+
+from fastapi import FastAPI, File, HTTPException, UploadFile
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+RAIZ = Path(__file__).resolve().parent
+sys.path.insert(0, str(RAIZ / "src"))
+
+from detector_ia.detector import UMBRAL, Detector  # noqa: E402
+
+try:  # HEIC/HEIF (fotos de iPhone)
+    from pillow_heif import register_heif_opener
+    register_heif_opener()
+except ImportError:  # pragma: no cover
+    pass
+
+MODELO = Path(os.environ.get("DETECTOR_MODELO", RAIZ / "modelos" / "detector.pt"))
+MAX_BYTES = 25 * 1024 * 1024
+MAX_LOTE = 32
+FORMATOS = "JPEG, PNG, WEBP, BMP, GIF, TIFF, HEIC/HEIF y AVIF"
+Image.MAX_IMAGE_PIXELS = 80_000_000  # evita bombas de descompresion
+
+estado: dict = {}
+
+
+@asynccontextmanager
+async def ciclo(app: FastAPI):
+    estado["detector"] = Detector.cargar(MODELO)
+    yield
+    estado.clear()
+
+
+app = FastAPI(title="Detector de imagenes generadas por IA", version="1.0", lifespan=ciclo)
+
+
+def leer_imagen(datos: bytes, nombre: str) -> Image.Image:
+    """Abre cualquier formato que entienda Pillow y lo deja en RGB."""
+    if len(datos) > MAX_BYTES:
+        raise HTTPException(413, f"{nombre}: el archivo supera {MAX_BYTES // (1024 * 1024)} MB.")
+    if not datos:
+        raise HTTPException(400, f"{nombre}: el archivo esta vacio.")
+    try:
+        im = Image.open(io.BytesIO(datos))
+        im.seek(0)  # GIF y TIFF animados o multipagina: primer fotograma
+        im.load()
+    except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
+        raise HTTPException(415, f"{nombre}: no se reconoce como imagen. Formatos admitidos: {FORMATOS}.")
+    im = ImageOps.exif_transpose(im)
+    if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
+        im = im.convert("RGBA")
+        fondo = Image.new("RGB", im.size, (255, 255, 255))
+        fondo.paste(im, mask=im.getchannel("A"))
+        return fondo
+    return im.convert("RGB")
+
+
+def respuesta(p: float, nombre: str | None = None) -> dict:
+    r = {"veredicto": "ia" if p >= UMBRAL else "real", "probabilidad_ia": round(float(p), 4),
+         "modelo": estado["detector"].nombre, "umbral": UMBRAL}
+    if nombre is not None:
+        r = {"archivo": nombre, **r}
+    return r
+
+
+@app.get("/salud")
+def salud():
+    det = estado.get("detector")
+    return {"estado": "ok" if det else "sin modelo", "modelo": det.nombre if det else None,
+            "dispositivo": det.disp if det else None}
+
+
+@app.post("/detectar")
+async def detectar(archivo: UploadFile = File(...)):
+    im = leer_imagen(await archivo.read(), archivo.filename or "archivo")
+    p = estado["detector"].probabilidades([im])[0]
+    return respuesta(p)
+
+
+@app.post("/detectar/lote")
+async def detectar_lote(archivos: list[UploadFile] = File(...)):
+    if len(archivos) > MAX_LOTE:
+        raise HTTPException(413, f"Como maximo {MAX_LOTE} imagenes por peticion.")
+    resultados, imagenes, posiciones = [], [], []
+    for a in archivos:
+        nombre = a.filename or "archivo"
+        try:
+            imagenes.append(leer_imagen(await a.read(), nombre))
+            posiciones.append(len(resultados))
+            resultados.append({"archivo": nombre})
+        except HTTPException as e:
+            resultados.append({"archivo": nombre, "error": e.detail, "codigo": e.status_code})
+    if imagenes:
+        probs = estado["detector"].probabilidades(imagenes)
+        for p, i in zip(probs, posiciones):
+            resultados[i] = respuesta(p, resultados[i]["archivo"])
+    return {"resultados": resultados}
