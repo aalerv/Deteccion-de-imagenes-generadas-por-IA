@@ -33,7 +33,17 @@ from . import extractores, metricas, rasgos as rasgos_fijos, sonda
 from .datos import RAIZ, REAL, particiones
 
 REGISTRO = RAIZ / "resultados" / "busqueda_validacion.csv"
-JPEG_DOBLE = "fr70-98+90"  # criterio final de entrenamiento y validacion
+JPEG_DOBLE = "fi+90"  # criterio de entrenamiento y validacion (ver extractores.aplicar_jpeg)
+# Mezcla: cada imagen de entrenamiento entra dos veces, tal cual y con doble JPEG,
+# para que el detector no dependa de si las falsas llegan sin comprimir o comprimidas.
+MEZCLA = "0|" + JPEG_DOBLE
+
+
+def _condiciones(jpeg) -> list:
+    """Condiciones de recompresion de los rasgos de entrenamiento ("0|fi+90" = las dos)."""
+    if jpeg is None or "|" not in str(jpeg):
+        return [jpeg]
+    return [None if c in ("0", "") else (int(c) if c.isdigit() else c) for c in str(jpeg).split("|")]
 
 
 class Banco:
@@ -56,8 +66,8 @@ class Banco:
     # ---------------------------------------------------------------- rasgos
     def _parte(self, parte: str, conjunto: str, perturbacion: str, jpeg: int | None) -> np.ndarray:
         if perturbacion == "doble_jpeg":
-            # prueba sin atajo de formato: falsas comprimidas antes (calidad 70-98)
-            # y despues todo en JPEG 90, igual que el entrenamiento
+            # prueba sin atajo de formato: falsas comprimidas antes con calidades
+            # como las de las reales y despues todo en JPEG 90, igual que el entrenamiento
             perturbacion, jpeg = "original", JPEG_DOBLE
         clave = (parte, conjunto, perturbacion, jpeg)
         if clave in self._memo:
@@ -84,6 +94,12 @@ class Banco:
         partes = [self._parte(p, conjunto, perturbacion, jpeg) for p in rasgo.split("+")]
         return partes[0] if len(partes) == 1 else np.concatenate(partes, 1)
 
+    def entrenamiento(self, rasgo: str, idx: np.ndarray, y: np.ndarray, jpeg=None):
+        """Rasgos y etiquetas de entrenamiento; con mezcla, cada imagen en cada condicion."""
+        conds = _condiciones(jpeg)
+        X = np.concatenate([self.matriz(rasgo, "train", "original", c)[idx] for c in conds])
+        return X, np.tile(y, len(conds))
+
     def olvidar(self, redes: bool = False):
         self._memo.clear()
         if redes:
@@ -91,12 +107,13 @@ class Banco:
 
     # ------------------------------------------------------------ validacion
     def validar(self, miembros: list[tuple[str, dict]], jpeg: int | None = None,
-                jpeg_eval: int | None = None) -> dict:
+                jpeg_eval: int | None = None, umbrales: list[float] | None = None) -> dict:
         """Validacion anidada de un detector (o media de probabilidades de varios).
 
         jpeg_eval: valida con las imagenes recomprimidas en JPEG con esa calidad
         (reales y falsas por igual). Si el detector solo distingue por el formato,
         al comprimir las falsas su exactitud se hunde.
+        umbrales: si se da, devuelve {umbral: puntuaciones} con las mismas probabilidades.
         """
         gens = self.gens
         pares = list(itertools.combinations(gens, 2))
@@ -109,25 +126,42 @@ class Banco:
             evals.append(np.r_[self.reales_val, self.idx_gen[a], self.idx_gen[b]])
         y = np.r_[np.zeros(len(idxs[0]) // 2), np.ones(len(idxs[0]) // 2)]
         probs = np.zeros((len(miembros), len(pares), len(evals[0])), dtype=np.float32)
+        conds = _condiciones(jpeg)
+        n_train = len(self.train)
+        # con mezcla, la fila i de la condicion k esta en i + k * n_train
+        idxs_m = [np.concatenate([ix + k * n_train for k in range(len(conds))]) for ix in idxs]
+        y_m = np.tile(y, len(conds))
         for j, (r, cab) in enumerate(miembros):
-            X = self.matriz(r, "train", "original", jpeg)
-            Xe = X if jpeg_eval is None else self.matriz(r, "train", "original", jpeg_eval)
+            X = np.concatenate([self.matriz(r, "train", "original", c) for c in conds]) if len(conds) > 1 \
+                else self.matriz(r, "train", "original", jpeg)
+            # jpeg_eval = 0: valida con los archivos originales (reales JPEG, falsas PNG);
+            # sin jpeg_eval valida en la ultima condicion de entrenamiento
+            if jpeg_eval is None:
+                Xe = X if len(conds) == 1 else self.matriz(r, "train", "original", conds[-1])
+            else:
+                Xe = self.matriz(r, "train", "original", jpeg_eval or None)
             if cab.get("tipo", "logistica") == "logistica":
-                probs[j] = _logistica_pares(X, idxs, evals, y, cab, Xe)
+                probs[j] = _logistica_pares(X, idxs_m, evals, y_m, cab, Xe)
             else:
                 for i in range(len(pares)):
-                    m = sonda.crear(cab).fit(X[idxs[i]], y)
+                    m = sonda.crear(cab).fit(X[idxs_m[i]], y_m)
                     probs[j, i] = m.predict_proba(Xe[evals[i]])
         probs = probs.mean(0)
+        if umbrales is not None:
+            return {u: self._puntuar(probs, pares, u) for u in umbrales}
+        return self._puntuar(probs, pares, 0.5)
+
+    def _puntuar(self, probs: np.ndarray, pares: list, umbral: float) -> dict:
+        gens = self.gens
         res = {}  # (externo, validado) -> (acc, f1, auc)
+        nr = len(self.reales_val)
         for i, (a, b) in enumerate(pares):
             p = probs[i]
-            nr = len(self.reales_val)
             p_real = p[:nr]
             p_a = p[nr:nr + len(self.idx_gen[a])]
             p_b = p[nr + len(self.idx_gen[a]):]
             for ext, val, pv in [(b, a, p_a), (a, b, p_b)]:
-                res[(ext, val)] = _metricas(p_real, pv)
+                res[(ext, val)] = _metricas(p_real, pv, umbral)
         salida = {"acc": np.mean([v[0] for v in res.values()]),
                   "f1": np.mean([v[1] for v in res.values()]),
                   "auc": np.mean([v[2] for v in res.values()])}
@@ -141,10 +175,12 @@ class Banco:
     # ------------------------------------------------------------------ test
     def evaluar_test(self, miembros: list[tuple[str, dict]], protocolo: str,
                      perturbaciones: list[str], jpeg: int | None = None,
-                     por_pliegue: dict[str, list] | None = None) -> pd.DataFrame:
+                     por_pliegue: dict[str, list] | None = None,
+                     umbral: float | dict[str, float] = 0.5) -> pd.DataFrame:
         """Entrena con el protocolo y evalua una vez en test.
 
-        por_pliegue permite usar otro detector en cada pliegue (eleccion anidada).
+        por_pliegue permite usar otro detector en cada pliegue (eleccion anidada);
+        umbral puede ser un diccionario con el umbral de cada pliegue.
         """
         parts = particiones(self.indice, protocolo, self.gens, self.cfg["semilla"])
         pos = pd.Series(np.arange(len(self.train)), index=self.train.ruta)
@@ -153,12 +189,13 @@ class Banco:
             mbs = por_pliegue[part.nombre] if por_pliegue else miembros
             idx = pos[part.entrenamiento.ruta].to_numpy()
             y = (self.train.generador.to_numpy()[idx] != REAL).astype(np.float32)
-            modelos = [sonda.crear(cab).fit(self.matriz(r, "train", "original", jpeg)[idx], y)
-                       for r, cab in mbs]
+            modelos = [sonda.crear(cab).fit(*self.entrenamiento(r, idx, y, jpeg)) for r, cab in mbs]
             for pert in perturbaciones:
                 p = np.mean([m.predict_proba(self.matriz(r, "test", pert))
                              for m, (r, _) in zip(modelos, mbs)], 0)
-                t = metricas.por_generador(self.test, p, part.generadores_vistos)
+                u = umbral[part.nombre] if isinstance(umbral, dict) else umbral
+                t = metricas.por_generador(self.test, p, part.generadores_vistos, umbral=u)
+                t.insert(0, "umbral", u)
                 t.insert(0, "perturbacion", pert)
                 t.insert(0, "entrenado_con", part.nombre)
                 tablas.append(t)
@@ -187,12 +224,12 @@ def _logistica_pares(X: np.ndarray, idxs, evals, y, cab: dict, Xe: np.ndarray | 
     return np.stack(salida)
 
 
-def _metricas(p_real: np.ndarray, p_falsa: np.ndarray) -> tuple[float, float, float]:
+def _metricas(p_real: np.ndarray, p_falsa: np.ndarray, umbral: float = 0.5) -> tuple[float, float, float]:
     n = min(len(p_real), len(p_falsa))
     p_real, p_falsa = p_real[:n], p_falsa[:n]
     y = np.r_[np.zeros(n), np.ones(n)]
     p = np.r_[p_real, p_falsa]
-    pred = (p >= 0.5).astype(int)
+    pred = (p >= umbral).astype(int)
     return float(np.mean(pred == y)), float(f1_score(y, pred, zero_division=0)), float(roc_auc_score(y, p))
 
 
@@ -221,7 +258,7 @@ def registrar(config: str, jpeg, res: dict, segundos: float, nota: str = ""):
 
 def probar(banco: Banco, miembros: list[tuple[str, dict]], jpeg=None, nota: str = "",
            forzar: bool = False, jpeg_eval=None) -> dict:
-    config = nombre_config(miembros) + (f" @validado_jpeg{jpeg_eval}" if jpeg_eval else "")
+    config = nombre_config(miembros) + (f" @validado_jpeg{jpeg_eval}" if jpeg_eval is not None else "")
     if not forzar:
         previo = ya_probado(config, jpeg)
         if previo is not None:
