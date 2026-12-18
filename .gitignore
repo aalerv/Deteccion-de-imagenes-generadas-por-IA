@@ -1,0 +1,11 @@
+data/
+cache/
+modelos/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+logs/
+data_juguete/
+.pytest_cache/

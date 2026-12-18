@@ -1,0 +1,31 @@
+# Configuracion comun de los experimentos.
+datos:
+  indice: data/indice.csv          # generado por scripts/preparar_datos.py
+  # Tiny-GenImage no trae imagenes de SD1.4 aunque su ficha lo anuncie, asi que quedan siete generadores y SD1.5 ocupa el papel de SD1.4 en la referencia.
+  generadores: [ADM, BigGAN, GLIDE, Midjourney, SD15, VQDM, Wukong]
+  # GenImage mezcla reales en JPEG con falsas en PNG. Si es true, todas las
+  # imagenes de entrenamiento se recomprimen en JPEG con esta calidad para que
+  # el detector no aprenda el formato de archivo en lugar del generador.
+  homogeneizar_jpeg: false
+  calidad_homogeneizar: 96
+
+perturbaciones: [original, jpeg90, jpeg75, jpeg50, mitad]
+
+frecuencia:
+  lado: 256          # recorte central en gris antes de la FFT
+  C: 1.0
+
+clip:
+  modelo: ViT-L-14
+  pesos: openai
+  lote: 64
+  C: 1.0
+
+resnet50:
+  epocas: 3
+  lote: 32
+  lr: 0.0001
+  imagenes_por_epoca: 12000
+  trabajadores: 4
+
+semilla: 0
