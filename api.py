@@ -21,7 +21,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ / "src"))
 
-from detector_ia.detector import UMBRAL, Detector  # noqa: E402
+from detector_ia.detector import Detector  # noqa: E402
 
 try:  # HEIC/HEIF (fotos de iPhone)
     from pillow_heif import register_heif_opener
@@ -70,8 +70,9 @@ def leer_imagen(datos: bytes, nombre: str) -> Image.Image:
 
 
 def respuesta(p: float, nombre: str | None = None) -> dict:
-    r = {"veredicto": "ia" if p >= UMBRAL else "real", "probabilidad_ia": round(float(p), 4),
-         "modelo": estado["detector"].nombre, "umbral": UMBRAL}
+    det = estado["detector"]
+    r = {"veredicto": "ia" if p >= det.umbral else "real", "probabilidad_ia": round(float(p), 4),
+         "modelo": det.nombre, "umbral": det.umbral}
     if nombre is not None:
         r = {"archivo": nombre, **r}
     return r

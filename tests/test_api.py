@@ -21,6 +21,7 @@ import api  # noqa: E402
 class _Simulado:
     nombre = "simulado"
     disp = "cpu"
+    umbral = 0.5
 
     def probabilidades(self, imagenes):
         # devuelve el brillo medio: permite comprobar que la imagen llega en RGB

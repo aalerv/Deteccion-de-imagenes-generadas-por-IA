@@ -14,7 +14,7 @@ from PIL import Image
 from . import extractores, sonda
 from .rasgos import espectro_radial
 
-UMBRAL = 0.5
+UMBRAL = 0.5  # por defecto; el detector guardado lleva el umbral elegido en validacion
 
 
 def _estado_cabeza(m) -> dict:
@@ -52,6 +52,7 @@ class Detector:
         self.nombre = paquete["nombre"]
         self.miembros = paquete["miembros"]  # [(rasgo, estado_cabeza)]
         self.lado_frecuencia = paquete.get("lado_frecuencia", 256)
+        self.umbral = float(paquete.get("umbral", UMBRAL))
         self.disp = "cuda" if torch.cuda.is_available() else "cpu"
         self.cabezas = [_Cabeza(e, self.disp) for _, e in self.miembros]
         self.redes = {}
@@ -67,9 +68,10 @@ class Detector:
         return cls(torch.load(ruta, map_location="cpu", weights_only=False))
 
     @staticmethod
-    def guardar(ruta: str | Path, nombre: str, miembros_entrenados: list, lado_frecuencia: int = 256):
+    def guardar(ruta: str | Path, nombre: str, miembros_entrenados: list, lado_frecuencia: int = 256,
+                umbral: float = UMBRAL):
         """miembros_entrenados: [(rasgo, cabeza ajustada de sonda)]."""
-        paquete = {"nombre": nombre, "lado_frecuencia": lado_frecuencia,
+        paquete = {"nombre": nombre, "lado_frecuencia": lado_frecuencia, "umbral": umbral,
                    "miembros": [(r, _estado_cabeza(m)) for r, m in miembros_entrenados]}
         Path(ruta).parent.mkdir(parents=True, exist_ok=True)
         torch.save(paquete, ruta)

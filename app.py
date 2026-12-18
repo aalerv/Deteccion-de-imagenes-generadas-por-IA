@@ -11,7 +11,7 @@ from PIL import Image, ImageOps
 RAIZ = Path(__file__).resolve().parent
 sys.path.insert(0, str(RAIZ / "src"))
 
-from detector_ia.detector import UMBRAL, Detector  # noqa: E402
+from detector_ia.detector import Detector  # noqa: E402
 
 try:
     from pillow_heif import register_heif_opener
@@ -41,9 +41,11 @@ archivo = st.file_uploader("Imagen", type=["jpg", "jpeg", "png", "webp", "bmp", 
 if archivo:
     im = ImageOps.exif_transpose(Image.open(archivo)).convert("RGB")
     st.image(im, use_container_width=True)
-    p = float(cargar().probabilidades([im])[0])
+    detector = cargar()
+    p = float(detector.probabilidades([im])[0])
     st.metric("Probabilidad de imagen generada", f"{p:.1%}")
     st.progress(p)
-    st.write("Veredicto: **generada por IA**" if p >= UMBRAL else "Veredicto: **real**")
+    st.write("Veredicto: **generada por IA**" if p >= detector.umbral else "Veredicto: **real**")
+    st.caption(f"Umbral de decision: {detector.umbral:.2f} (elegido en validacion)")
     st.caption("El modelo solo ha visto 7 generadores de 2022-2023. Con generadores "
                "nuevos, recortes o capturas de pantalla la probabilidad es poco fiable.")
