@@ -12,6 +12,7 @@ Formato en disco (cache/rasgos/<extractor>/<clave>_capas.npy): float16 con forma
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import re
 from dataclasses import dataclass, field
@@ -220,7 +221,8 @@ def aplicar_jpeg(im, ruta: str, j) -> Image.Image:
         firma de calidad unica que delate a las falsas;
       - "fi+C": la primera calidad de cada falsa sigue la distribucion de las
         reales (CALIDADES_REALES), de modo que las dos clases llevan la misma
-        compresion previa."""
+        compresion previa.
+    La ultima compresion puede ser WEBP en lugar de JPEG: "wQ" o "fi+wQ"."""
     if not j:
         return im
     if isinstance(j, str) and j.startswith("f"):
@@ -235,8 +237,18 @@ def aplicar_jpeg(im, ruta: str, j) -> Image.Image:
             a = int(primera)
         if "Real" not in Path(ruta).parts:
             im = recomprimir_jpeg(im, a)
-        return recomprimir_jpeg(im, int(b))
-    return recomprimir_jpeg(im, int(j))
+        return _recomprimir(im, b)
+    return _recomprimir(im, str(j))
+
+
+def _recomprimir(im: Image.Image, q: str) -> Image.Image:
+    """Calidad JPEG ("90") o WEBP ("w80")."""
+    if q.startswith("w"):
+        buf = io.BytesIO()
+        im.convert("RGB").save(buf, format="WEBP", quality=int(q[1:]))
+        buf.seek(0)
+        return Image.open(buf).convert("RGB")
+    return recomprimir_jpeg(im, int(q))
 
 
 def _clave(rutas, extra: str) -> str:
