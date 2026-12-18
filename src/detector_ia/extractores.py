@@ -36,7 +36,9 @@ class Extractor:
     fuente: "open_clip" o "timm".
     prep: "nativo" usa el preprocesado del modelo (redimensiona y recorta);
           "recorte" solo recorta el centro sin reducir, para no borrar las
-          huellas de alta frecuencia (las imagenes pequenas se amplian).
+          huellas de alta frecuencia (las imagenes pequenas se amplian);
+          "recorte5": cinco recortes sin reducir (centro y esquinas) y la media
+          de sus rasgos, para ver mas superficie de las imagenes grandes.
     paso_capas: guarda una de cada n capas (para modelos muy grandes).
     """
     nombre: str
@@ -53,6 +55,7 @@ class Extractor:
 CATALOGO = {e.nombre: e for e in [
     Extractor("clip_L14", "open_clip", "ViT-L-14", "openai"),
     Extractor("clip_L14_recorte", "open_clip", "ViT-L-14", "openai", prep="recorte"),
+    Extractor("clip_L14_recorte5", "open_clip", "ViT-L-14", "openai", prep="recorte5", lote=16),
     Extractor("clip_L14_336", "open_clip", "ViT-L-14-336", "openai", lote=32),
     Extractor("clip_H14_laion", "open_clip", "ViT-H-14", "laion2b_s32b_b79k", lote=32),
     Extractor("clip_bigG_laion", "open_clip", "ViT-bigG-14", "laion2b_s39b_b160k", paso_capas=2, lote=16),
@@ -69,16 +72,28 @@ CATALOGO = {e.nombre: e for e in [
 
 
 class MinLadoRecorte:
-    """Amplia si algun lado es menor que `lado` y recorta el centro sin reducir."""
-    def __init__(self, lado: int):
-        self.lado = lado
+    """Amplia si algun lado es menor que `lado` y recorta el centro sin reducir
+    (o los cinco recortes de FiveCrop si cinco=True)."""
+    def __init__(self, lado: int, cinco: bool = False):
+        self.lado, self.cinco = lado, cinco
 
     def __call__(self, im):
         w, h = im.size
         if min(w, h) < self.lado:
             s = self.lado / min(w, h)
             im = im.resize((max(self.lado, round(w * s)), max(self.lado, round(h * s))), Image.BICUBIC)
+        if self.cinco:
+            return transforms.functional.five_crop(im, self.lado)
         return transforms.functional.center_crop(im, self.lado)
+
+
+class _Apilar:
+    """Normaliza cada recorte y los apila en un tensor (recortes, 3, alto, ancho)."""
+    def __init__(self, media, desv):
+        self.norm = transforms.Compose([transforms.ToTensor(), transforms.Normalize(media, desv)])
+
+    def __call__(self, recortes):
+        return torch.stack([self.norm(r) for r in recortes])
 
 
 def _normalizacion(prep) -> tuple[list[float], list[float], int]:
@@ -131,6 +146,8 @@ class _Red:
         self.lado = lado
         if ex.prep == "nativo":
             self.transform = prep
+        elif ex.prep == "recorte5":
+            self.transform = transforms.Compose([MinLadoRecorte(lado, cinco=True), _Apilar(media, desv)])
         else:
             self.transform = transforms.Compose([MinLadoRecorte(lado), transforms.ToTensor(),
                                                  transforms.Normalize(media, desv)])
@@ -151,10 +168,17 @@ class _Red:
 
     @torch.no_grad()
     def __call__(self, x):
+        k = 1
+        if x.dim() == 5:  # varios recortes por imagen: se promedian sus rasgos
+            k = x.shape[1]
+            x = x.flatten(0, 1)
         self.capturas = []
         f = self.final(x.to(self.disp).half()).float()
         f = torch.nn.functional.normalize(f, dim=-1)
         capas = torch.stack(self.capturas, 1) if self.capturas else None
+        if k > 1:
+            f = f.unflatten(0, (-1, k)).mean(1)
+            capas = None if capas is None else capas.unflatten(0, (-1, k)).mean(1)
         return capas, f
 
 
@@ -170,6 +194,22 @@ class _Imagenes(torch.utils.data.Dataset):
         return self.t(perturbar(im, self.p))
 
 
+# Calidad JPEG estimada (por la tabla de cuantizacion) de 3.000 reales de train de
+# Tiny-GenImage: {calidad: numero de imagenes}. Dos de cada tres usan calidad 96.
+CALIDADES_REALES = {25: 1, 30: 3, 34: 1, 38: 1, 40: 6, 45: 1, 50: 10, 52: 1, 53: 1, 54: 1, 55: 1,
+                    59: 4, 60: 15, 61: 2, 62: 3, 63: 2, 65: 2, 67: 3, 68: 5, 69: 15, 70: 19, 72: 20,
+                    73: 10, 74: 1, 75: 149, 76: 13, 77: 7, 78: 4, 79: 8, 80: 133, 81: 5, 82: 14,
+                    84: 4, 85: 82, 86: 46, 87: 6, 88: 7, 89: 13, 90: 86, 91: 61, 92: 92, 93: 28,
+                    94: 21, 95: 21, 96: 1983, 97: 17, 98: 8, 99: 39, 100: 25}
+_Q = np.array(list(CALIDADES_REALES))
+_P = np.cumsum(list(CALIDADES_REALES.values())) / sum(CALIDADES_REALES.values())
+
+
+def _azar_por_ruta(ruta: str) -> float:
+    h = hashlib.md5(Path(ruta).name.encode() + Path(ruta).parent.name.encode()).hexdigest()
+    return int(h, 16) / 16 ** 32
+
+
 def aplicar_jpeg(im, ruta: str, j) -> Image.Image:
     """Recompresion previa. j puede ser:
       - una calidad: todas las imagenes se recomprimen con ella;
@@ -177,12 +217,17 @@ def aplicar_jpeg(im, ruta: str, j) -> Image.Image:
         de modo que reales y falsas llegan con doble compresion JPEG;
       - "frA-B+C": igual, pero la primera calidad de cada falsa se elige entre
         A y B (fija por imagen, a partir de su ruta), para que no haya una
-        firma de calidad unica que delate a las falsas."""
+        firma de calidad unica que delate a las falsas;
+      - "fi+C": la primera calidad de cada falsa sigue la distribucion de las
+        reales (CALIDADES_REALES), de modo que las dos clases llevan la misma
+        compresion previa."""
     if not j:
         return im
     if isinstance(j, str) and j.startswith("f"):
         primera, b = j[1:].split("+")
-        if primera.startswith("r"):
+        if primera == "i":
+            a = int(_Q[np.searchsorted(_P, _azar_por_ruta(ruta))])
+        elif primera.startswith("r"):
             lo, hi = map(int, primera[1:].split("-"))
             h = int(hashlib.md5(Path(ruta).name.encode() + Path(ruta).parent.name.encode()).hexdigest(), 16)
             a = lo + h % (hi - lo + 1)
