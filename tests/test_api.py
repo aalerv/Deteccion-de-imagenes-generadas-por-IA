@@ -57,7 +57,8 @@ def test_formatos(cliente, formato):
     r = cliente.post("/detectar", files={"archivo": (f"x.{formato.lower()}", _imagen(formato))})
     assert r.status_code == 200, r.text
     j = r.json()
-    assert set(j) == {"veredicto", "probabilidad_ia", "modelo", "umbral"}
+    assert {"veredicto", "probabilidad_ia", "modelo", "umbral", "formato", "dimensiones"} <= set(j)
+    assert j["dimensiones"] == [64, 48]
     assert j["veredicto"] in ("ia", "real")
     assert 0 <= j["probabilidad_ia"] <= 1
 
@@ -97,7 +98,8 @@ def test_modelo_real():
         assert 0 <= r.json()["probabilidad_ia"] <= 1
 
 
-def test_raiz_lleva_a_docs(cliente):
-    r = cliente.get("/", follow_redirects=False)
-    assert r.status_code in (302, 307)
-    assert r.headers["location"] == "/docs"
+def test_interfaz_web(cliente):
+    r = cliente.get("/")
+    assert r.status_code == 200 and "text/html" in r.headers["content-type"]
+    for recurso in ("/static/styles.css", "/static/app.js"):
+        assert cliente.get(recurso).status_code == 200

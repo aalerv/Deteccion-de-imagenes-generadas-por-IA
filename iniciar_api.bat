@@ -1,6 +1,6 @@
 @echo off
 setlocal
-REM Arranca la API del detector y abre la documentacion interactiva en el navegador.
+REM Arranca el detector (interfaz web y API) y abre el navegador en la interfaz.
 REM Se puede lanzar con doble clic desde el Explorador.
 cd /d "%~dp0"
 if not defined PUERTO set "PUERTO=8000"
@@ -20,17 +20,17 @@ if not exist "modelos\detector.pt" (
 REM Si la API ya esta abierta (otra ventana), solo se abre el navegador.
 curl.exe -s -o nul -m 3 "%URL%/salud"
 if not errorlevel 1 (
-    echo La API ya esta en marcha en %URL%. Abriendo %URL%/docs ...
-    start "" "%URL%/docs"
+    echo La API ya esta en marcha en %URL%. Abriendo %URL% ...
+    start "" "%URL%/"
     ping -n 4 127.0.0.1 >nul
     exit /b 0
 )
 
-echo Arrancando la API en %URL%  (documentacion: %URL%/docs)
+echo Arrancando el detector en %URL%   (API documentada en %URL%/docs)
 echo La primera vez tarda un poco en cargar el modelo. Cierra esta ventana para pararla.
 echo.
 REM Abre el navegador cuando la API responda (en segundo plano).
-start "" /min powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 180;$i++){try{Invoke-WebRequest '%URL%/salud' -UseBasicParsing -TimeoutSec 2 | Out-Null; Start-Process '%URL%/docs'; break}catch{Start-Sleep 1}}"
+start "" /min powershell -NoProfile -WindowStyle Hidden -Command "for($i=0;$i -lt 180;$i++){try{Invoke-WebRequest '%URL%/salud' -UseBasicParsing -TimeoutSec 2 | Out-Null; Start-Process '%URL%/'; break}catch{Start-Sleep 1}}"
 
 ".venv\Scripts\python.exe" -m uvicorn api:app --host 127.0.0.1 --port %PUERTO%
 if errorlevel 1 (

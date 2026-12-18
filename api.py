@@ -3,7 +3,7 @@
     uvicorn api:app --host 127.0.0.1 --port 8000
 
 Endpoints:
-    GET  /                 redirige a /docs (documentacion interactiva)
+    GET  /                 interfaz web (arrastrar y soltar imagenes)
     GET  /salud            estado y modelo cargado
     POST /detectar         un archivo (campo "archivo")
     POST /detectar/lote    varios archivos (campo "archivos")
@@ -17,7 +17,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 RAIZ = Path(__file__).resolve().parent
@@ -48,6 +49,8 @@ async def ciclo(app: FastAPI):
 
 
 app = FastAPI(title="Detector de imagenes generadas por IA", version="1.0", lifespan=ciclo)
+WEB = RAIZ / "src" / "detector_ia" / "web"
+app.mount("/static", StaticFiles(directory=WEB), name="static")
 
 
 def leer_imagen(datos: bytes, nombre: str) -> Image.Image:
@@ -62,19 +65,25 @@ def leer_imagen(datos: bytes, nombre: str) -> Image.Image:
         im.load()
     except (UnidentifiedImageError, OSError, ValueError, Image.DecompressionBombError):
         raise HTTPException(415, f"{nombre}: no se reconoce como imagen. Formatos admitidos: {FORMATOS}.")
+    formato, dimensiones = im.format, im.size
     im = ImageOps.exif_transpose(im)
     if im.mode in ("RGBA", "LA", "PA") or (im.mode == "P" and "transparency" in im.info):
         im = im.convert("RGBA")
         fondo = Image.new("RGB", im.size, (255, 255, 255))
         fondo.paste(im, mask=im.getchannel("A"))
-        return fondo
-    return im.convert("RGB")
+        rgb = fondo
+    else:
+        rgb = im.convert("RGB")
+    rgb.info["formato"], rgb.info["dimensiones"] = formato, list(dimensiones)
+    return rgb
 
 
-def respuesta(p: float, nombre: str | None = None) -> dict:
+def respuesta(p: float, nombre: str | None = None, im: Image.Image | None = None) -> dict:
     det = estado["detector"]
     r = {"veredicto": "ia" if p >= det.umbral else "real", "probabilidad_ia": round(float(p), 4),
          "modelo": det.nombre, "umbral": det.umbral}
+    if im is not None and im.info.get("formato"):
+        r["formato"], r["dimensiones"] = im.info["formato"], im.info["dimensiones"]
     if nombre is not None:
         r = {"archivo": nombre, **r}
     return r
@@ -82,22 +91,23 @@ def respuesta(p: float, nombre: str | None = None) -> dict:
 
 @app.get("/", include_in_schema=False)
 def inicio():
-    """La raiz lleva a la documentacion interactiva, donde se pueden subir imagenes."""
-    return RedirectResponse("/docs")
+    """Interfaz web: arrastrar imagenes y ver el veredicto. La API documentada esta en /docs."""
+    return FileResponse(WEB / "index.html")
 
 
 @app.get("/salud")
 def salud():
     det = estado.get("detector")
     return {"estado": "ok" if det else "sin modelo", "modelo": det.nombre if det else None,
-            "dispositivo": det.disp if det else None}
+            "dispositivo": det.disp if det else None, "umbral": det.umbral if det else None,
+            "max_mb": MAX_BYTES // (1024 * 1024), "max_lote": MAX_LOTE}
 
 
 @app.post("/detectar")
 async def detectar(archivo: UploadFile = File(...)):
     im = leer_imagen(await archivo.read(), archivo.filename or "archivo")
     p = estado["detector"].probabilidades([im])[0]
-    return respuesta(p)
+    return respuesta(p, im=im)
 
 
 @app.post("/detectar/lote")
@@ -116,5 +126,5 @@ async def detectar_lote(archivos: list[UploadFile] = File(...)):
     if imagenes:
         probs = estado["detector"].probabilidades(imagenes)
         for p, i in zip(probs, posiciones):
-            resultados[i] = respuesta(p, resultados[i]["archivo"])
+            resultados[i] = respuesta(p, resultados[i]["archivo"], imagenes[posiciones.index(i)])
     return {"resultados": resultados}

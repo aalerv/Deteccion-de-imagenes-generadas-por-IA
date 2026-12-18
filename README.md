@@ -13,7 +13,9 @@ El detector final usa **CLIP ViT-L/14 congelado** y dos sondas lineales sobre su
 
 **Resultado:** 0,970 de exactitud media en el generador no visto (dejar uno fuera, prueba 1:1, siete pliegues). Una ResNet-50 afinada da 0,912 y la sonda lineal clásica sobre el embedding final de CLIP, 0,881. Además, el detector no depende del formato del archivo: con todo recomprimido en JPEG 90 mantiene 0,968, cuando la ResNet-50 cae a 0,661.
 
-Incluye una **API REST** y una **app de Streamlit** que aceptan fotos en casi cualquier formato (JPEG, PNG, WEBP, BMP, GIF, TIFF, HEIC y AVIF) y responden si la imagen parece real o generada.
+Incluye una **interfaz web** y una **API REST** que aceptan fotos en casi cualquier formato (JPEG, PNG, WEBP, BMP, GIF, TIFF, HEIC y AVIF) y responden si la imagen parece real o generada.
+
+![Interfaz web del detector](imagenes/interfaz.png)
 
 ## Cómo funciona
 
@@ -145,9 +147,20 @@ Cada idea se probó primero con la validación anidada y se descartó si no mejo
 | Entrenar solo con doble JPEG (sin mezcla) | 0,885 de media: falla con las falsas PNG sin comprimir | Sustituido por la mezcla |
 CLIP ViT-H/14, SigLIP2, DINOv2-g y ViT-bigG no se llegaron a probar por tiempo: cada extractor nuevo cuesta varias extracciones de 35.000 imágenes.
 
-## API
+## Interfaz web y API
 
-Arranca la API con doble clic en `iniciar_api.bat` (Windows): comprueba que existen el entorno `.venv` y el modelo, y abre el navegador en la documentación interactiva (`http://127.0.0.1:8000/docs`) cuando el modelo ha cargado. Ahí se puede subir una foto desde `POST /detectar` con "Try it out". La raíz `http://127.0.0.1:8000` también lleva a `/docs`. Si la API ya estaba abierta en otra ventana, solo abre el navegador. Para otro puerto, `set PUERTO=8001` antes de lanzarlo. La app de Streamlit se abre igual con `iniciar_app.bat`.
+Arranca con doble clic en `iniciar_api.bat` (Windows). El lanzador comprueba que existen el entorno `.venv` y el modelo, y abre el navegador en `http://127.0.0.1:8000` cuando el modelo ha cargado. Si ya estaba abierto en otra ventana, solo abre el navegador. Para otro puerto, `set PUERTO=8001` antes de lanzarlo.
+
+La interfaz permite:
+- arrastrar varias imágenes, elegirlas con un clic o pegarlas con Ctrl + V;
+- ver en cada tarjeta la miniatura, el veredicto, la probabilidad en un indicador con la marca del umbral, y el formato, el tamaño y las dimensiones;
+- recibir un aviso de confianza baja cuando la probabilidad queda a menos de 10 puntos del umbral, y errores claros si el archivo no es una imagen o pasa de 25 MB.
+
+Una sección plegable resume cómo decide el modelo, sus resultados y sus limitaciones. Las imágenes se analizan en el propio equipo. También funciona en el móvil:
+
+<img src="imagenes/interfaz_movil.png" alt="Interfaz en el móvil" width="300">
+
+La API documentada está en `http://127.0.0.1:8000/docs`. La app de Streamlit anterior sigue disponible con `iniciar_app.bat`.
 
 En otros sistemas:
 
@@ -159,7 +172,8 @@ La documentación interactiva queda en `http://127.0.0.1:8000/docs`.
 
 | Método | Ruta | Qué hace |
 |---|---|---|
-| GET | `/salud` | Estado, modelo cargado y dispositivo |
+| GET | `/` | Interfaz web |
+| GET | `/salud` | Estado, modelo cargado, dispositivo y umbral |
 | POST | `/detectar` | Analiza una imagen (campo `archivo`) |
 | POST | `/detectar/lote` | Analiza hasta 32 imágenes (campo `archivos`), en el mismo orden |
 
@@ -168,7 +182,7 @@ curl -F "archivo=@foto.heic" http://127.0.0.1:8000/detectar
 ```
 
 ```json
-{"veredicto": "real", "probabilidad_ia": 0.0812, "modelo": "ensemble CLIP ViT-L/14 (capas intermedias)", "umbral": 0.35}
+{"veredicto": "real", "probabilidad_ia": 0.0094, "modelo": "ensemble CLIP ViT-L/14 (capas intermedias)", "umbral": 0.35, "formato": "JPEG", "dimensiones": [500, 375]}
 ```
 
 Detalles:
@@ -219,6 +233,7 @@ src/detector_ia/
   sonda.py                 regresión logística en GPU (también por lotes) y MLP
   busqueda.py              validación anidada, registro y evaluación en test
   detector.py              detector final guardado en un archivo (app y API)
+  web/                     interfaz web (HTML, CSS y JS sin dependencias externas)
   afinado.py               afinado parcial de CLIP (piloto descartado)
   rasgos.py, resnet.py     líneas base: espectro de frecuencia, CLIP final y ResNet-50
   metricas.py              exactitud, F1 y AUC por generador en prueba 1:1
@@ -228,9 +243,10 @@ scripts/
   evaluar_final.py         evaluación única en test
   entrenar_app.py          entrena modelos/detector.pt
   resumen.py               tablas de resultados/resumen.md
-api.py, iniciar_api.bat    API REST
+api.py, iniciar_api.bat    API REST e interfaz web (src/detector_ia/web)
 app.py                     demo en Streamlit
 tests/                     pruebas de la API y datos de juguete
+imagenes/                  capturas de la interfaz
 resultados/                CSV por método y protocolo, registro de validación y diario
 ```
 
