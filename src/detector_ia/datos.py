@@ -122,7 +122,49 @@ def perturbar(im: Image.Image, nombre: str) -> Image.Image:
         cw, ch = round(w * 0.6), round(h * 0.6)
         x, y = (w - cw) // 2, (h - ch) // 2
         return im.crop((x, y, x + cw, y + ch))
+    if nombre.startswith("web"):
+        return cadena_web(im, int(nombre[3:] or 0))
     if nombre == "desenfoque":
         from PIL import ImageFilter
         return im.filter(ImageFilter.GaussianBlur(1))
     raise ValueError(f"Perturbacion desconocida: {nombre}")
+
+
+def cadena_web(im: Image.Image, variante: int = 0) -> Image.Image:
+    """Simula el camino de una imagen descargada de la web (buscadores, redes, capturas).
+
+    La cadena es aleatoria pero fija para cada imagen y variante (la semilla sale
+    del contenido de la imagen), y se aplica igual a reales y falsas:
+      - a veces un recorte (60-100 % del area) o bordes de captura de pantalla;
+      - reescalado a un lado menor entre 150 y 1024 px (log-uniforme; 1 de cada 4,
+        miniatura de 200-500 px) con un filtro al azar;
+      - compresion JPEG (calidad 50-95), WEBP (50-95) o PNG, y a veces una segunda.
+    """
+    import zlib
+    import numpy as np
+    from PIL import ImageOps
+    semilla = zlib.crc32(im.resize((8, 8)).tobytes()) + 7919 * variante
+    r = np.random.default_rng(semilla)
+    im = im.convert("RGB")
+    w, h = im.size
+    if r.random() < 0.25:
+        f = np.sqrt(r.uniform(0.6, 1.0))
+        cw, ch = max(16, round(w * f)), max(16, round(h * f))
+        x, y = int(r.integers(0, w - cw + 1)), int(r.integers(0, h - ch + 1))
+        im = im.crop((x, y, x + cw, y + ch))
+    filtros = [Image.BILINEAR, Image.BICUBIC, Image.LANCZOS, Image.BOX, Image.HAMMING]
+    lado = r.uniform(200, 500) if r.random() < 0.25 else float(np.exp(r.uniform(np.log(150), np.log(1024))))
+    w, h = im.size
+    s = lado / min(w, h)
+    im = im.resize((max(8, round(w * s)), max(8, round(h * s))), filtros[int(r.integers(len(filtros)))])
+    if r.random() < 0.1:
+        borde = int(r.integers(4, 40))
+        color = tuple(int(c) for c in r.integers(0, 256, 3)) if r.random() < 0.5 else (255, 255, 255)
+        im = ImageOps.expand(im, border=borde, fill=color)
+    for _ in range(2 if r.random() < 0.3 else 1):
+        u = r.random()
+        if u < 0.7:
+            im = recomprimir(im, "JPEG", int(r.integers(50, 96)))
+        elif u < 0.9:
+            im = recomprimir(im, "WEBP", int(r.integers(50, 96)))
+    return im

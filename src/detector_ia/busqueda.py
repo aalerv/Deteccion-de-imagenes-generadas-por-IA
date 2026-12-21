@@ -168,7 +168,9 @@ class Banco:
             if jpeg_eval is None:
                 Xe = X if len(conds) == 1 else self.matriz(r, "train", *conds[-1])
             else:
-                Xe = self.matriz(r, "train", "original", jpeg_eval or None)
+                ce = _condiciones(jpeg_eval)[0] if isinstance(jpeg_eval, str) and "@" in jpeg_eval \
+                    else ("original", jpeg_eval or None)
+                Xe = self.matriz(r, "train", *ce)
             if cab.get("tipo", "logistica") == "logistica":
                 probs[j] = _logistica_pares(X, idxs_m, evals, y_m, cab, Xe)
             else:
