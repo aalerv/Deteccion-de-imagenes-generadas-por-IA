@@ -53,6 +53,10 @@ class Detector:
         self.miembros = paquete["miembros"]  # [(rasgo, estado_cabeza)]
         self.lado_frecuencia = paquete.get("lado_frecuencia", 256)
         self.umbral = float(paquete.get("umbral", UMBRAL))
+        # calibracion de Platt (ajustada en validacion): p_cal = sigmoide(a * logit(p) + b)
+        self.calibracion = paquete.get("calibracion")
+        # franja de duda en probabilidad sin calibrar: dentro de [bajo, alto) el veredicto es "dudosa"
+        self.franja = tuple(paquete["franja"]) if paquete.get("franja") else None
         self.disp = "cuda" if torch.cuda.is_available() else "cpu"
         self.cabezas = [_Cabeza(e, self.disp) for _, e in self.miembros]
         self.redes = {}
@@ -69,12 +73,27 @@ class Detector:
 
     @staticmethod
     def guardar(ruta: str | Path, nombre: str, miembros_entrenados: list, lado_frecuencia: int = 256,
-                umbral: float = UMBRAL):
+                umbral: float = UMBRAL, calibracion: dict | None = None, franja: tuple | None = None):
         """miembros_entrenados: [(rasgo, cabeza ajustada de sonda)]."""
         paquete = {"nombre": nombre, "lado_frecuencia": lado_frecuencia, "umbral": umbral,
+                   "calibracion": calibracion, "franja": list(franja) if franja else None,
                    "miembros": [(r, _estado_cabeza(m)) for r, m in miembros_entrenados]}
         Path(ruta).parent.mkdir(parents=True, exist_ok=True)
         torch.save(paquete, ruta)
+
+    def calibrar(self, p):
+        """Probabilidad calibrada (la que se muestra). Sin calibracion, la misma."""
+        p = np.asarray(p, dtype=np.float64)
+        if not self.calibracion:
+            return p
+        z = np.log(np.clip(p, 1e-6, 1 - 1e-6) / np.clip(1 - p, 1e-6, 1))
+        return 1 / (1 + np.exp(-(self.calibracion["a"] * z + self.calibracion["b"])))
+
+    def veredicto(self, p: float) -> str:
+        """'ia', 'real' o 'dudosa' a partir de la probabilidad sin calibrar."""
+        if self.franja and self.franja[0] <= p < self.franja[1]:
+            return "dudosa"
+        return "ia" if p >= self.umbral else "real"
 
     @torch.no_grad()
     def probabilidades(self, imagenes: list[Image.Image]) -> np.ndarray:

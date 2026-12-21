@@ -47,12 +47,14 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--unsplash", type=int, default=9000)
     ap.add_argument("--hilos", type=int, default=16)
+    ap.add_argument("--desde", type=int, default=0, help="saltar las primeras N de la mezcla (ya bajadas)")
+    ap.add_argument("--carpeta", default="unsplash")
     args = ap.parse_args()
 
     fotos = pd.read_csv(DESC / "unsplash_lite" / "photos.tsv000", sep="\t", quoting=3, low_memory=False)
     fotos = fotos[fotos.exif_camera_make.notna() & (fotos.exif_camera_make.astype(str).str.strip() != "")]
-    fotos = fotos.sample(frac=1, random_state=0).head(args.unsplash)
-    carpeta = IMG / "unsplash"
+    fotos = fotos.sample(frac=1, random_state=0).iloc[args.desde:args.desde + args.unsplash]
+    carpeta = IMG / args.carpeta
     carpeta.mkdir(parents=True, exist_ok=True)
     ok = 0
     with cf.ThreadPoolExecutor(args.hilos) as ex:

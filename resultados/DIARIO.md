@@ -162,3 +162,26 @@ Reparto por familia (`src/detector_ia/ampliado.py`):
 - El resto, 75/12,5/12,5 por imagen.
 
 **14:20 Pausa de GPU.** El portatil va con bateria: la GPU baja a 210 MHz y la bateria cae un 1 % por minuto. Las descargas siguen.
+
+**18:25 Disco lleno.** Con 11 GB libres falla la extraccion de las falsas recientes. Borro las caches de rasgos de `clip_L14`, `clip_L14_recorte` y `clip_L14_recorte5` (47 GB). Son de experimentos anteriores a QuickGELU, el modelo actual no las usa y se pueden regenerar desde las imagenes.
+
+**19:30 Primeras validaciones (red 1 sola, 7 de los 21 pares, umbral 0,3).** Puntuacion = media de exactitudes con originales, doble JPEG, mitad y cadena web, frente a reales de ImageNet y actuales.
+
+| configuracion | puntuacion | web: Tiny | web: falsas recientes vistas | web: nunca vistas |
+|---|---|---|---|---|
+| modelo actual | 0,756 | 0,709 | 0,582 | 0,557 |
+| + mitad y web2 | 0,798 | 0,850 | 0,701 | 0,648 |
+| + Open Images | 0,810 | 0,840 | 0,726 | 0,673 |
+| + falsas recientes | 0,910 | 0,846 | 0,910 | 0,896 |
+
+Con la cadena web, el modelo actual solo detecta el 25-38 % de las falsas recientes en cualquier tamano. Con todo, detecta el 94-97 %, tambien por debajo de 224 px. Lo que empeora es Tiny-GenImage con archivos originales: 0,923 baja a 0,881.
+
+**Reales que fallan** (`resultados/analisis_validacion.csv`; tipo de contenido por CLIP zero-shot, aproximado). Con la cadena web se reconocen como reales:
+- Unsplash 0,82, Open Images 0,88, COCO 0,91, ImageNet 0,92;
+- por tipo: ilustraciones 0,61, fotos editadas o HDR 0,79, capturas y texto 0,81, retratos 0,84.
+
+Las familias de validacion nunca vistas con peor deteccion web son Luma (0,79) y Pruna (0,82).
+
+**Cambios:**
+- Bajo otras 13.128 fotos de Unsplash Lite (las que tienen EXIF de camara y no estaban ya), que entran con Open Images.
+- La API distingue un tercer veredicto, "dudosa", para la franja de probabilidad donde mas falla, y devuelve la probabilidad calibrada (Platt). Las dos cosas se ajustaran en validacion.

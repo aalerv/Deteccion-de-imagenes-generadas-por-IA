@@ -16,12 +16,17 @@ RAIZ = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ))
 
 import api  # noqa: E402
+from detector_ia.detector import Detector  # noqa: E402
 
 
 class _Simulado:
     nombre = "simulado"
     disp = "cpu"
     umbral = 0.5
+    calibracion = None
+    franja = None
+    calibrar = Detector.calibrar
+    veredicto = Detector.veredicto
 
     def probabilidades(self, imagenes):
         # devuelve el brillo medio: permite comprobar que la imagen llega en RGB
@@ -59,7 +64,7 @@ def test_formatos(cliente, formato):
     j = r.json()
     assert {"veredicto", "probabilidad_ia", "modelo", "umbral", "formato", "dimensiones"} <= set(j)
     assert j["dimensiones"] == [64, 48]
-    assert j["veredicto"] in ("ia", "real")
+    assert j["veredicto"] in ("ia", "real", "dudosa")
     assert 0 <= j["probabilidad_ia"] <= 1
 
 

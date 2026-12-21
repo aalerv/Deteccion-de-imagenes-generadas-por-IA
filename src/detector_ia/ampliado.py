@@ -3,7 +3,7 @@
 Cuatro grupos de imagenes, cada uno con sus condiciones de entrenamiento:
   - tiny: Tiny-GenImage train (reales de ImageNet y siete generadores de 2022-2023);
   - mod:  reales actuales de Unsplash y COCO (modernas.py);
-  - oi:   reales de Open Images (Flickr, CC BY 2.0);
+  - oi:   reales de Open Images (Flickr, CC BY 2.0) y mas fotos de Unsplash Lite (unsplash2);
   - nf:   falsas recientes (Rapidata: unos 60 modelos de 2024-2026; Midjourney 6; DALL-E 3).
 
 Las falsas recientes llegan casi todas en WEBP, asi que nunca se entrenan tal cual
@@ -34,6 +34,7 @@ from .datos import RAIZ, REAL
 
 DIR_NF = RAIZ / "data" / "falsas_modernas"
 DIR_OI = RAIZ / "data" / "reales_modernas" / "Real" / "openimages"
+DIRS_OI = [DIR_OI, RAIZ / "data" / "reales_modernas" / "Real" / "unsplash2"]
 
 FAMILIAS = [("flux", r"flux"), ("imagen", r"imagen"), ("gpt_image", r"gpt image"), ("dalle", r"dall-e"),
             ("midjourney", r"midjourney"), ("nano_banana", r"nano.?banana"), ("qwen", r"qwen"),
@@ -46,8 +47,8 @@ FAMILIAS_PRUEBA = {"grok", "seedream", "reve", "hunyuan"}
 FAMILIAS_VAL = {"ideogram", "recraft", "wan", "luma", "kling"}
 
 # condiciones de entrenamiento por grupo ("perturbacion@recompresion"; 0 = archivo tal cual)
-CONDS = {"tiny": "0|fi+90|mitad@0|web2", "mod": "0|fi+90|mitad@0|web2",
-         "oi": "0|fi+90|mitad@0|web2", "nf": "fi+90|mitad@fi+90|web2"}
+CONDS = {"tiny": "0|fi+90|mitad@0|web2@0", "mod": "0|fi+90|mitad@0|web2@0",
+         "oi": "0|fi+90|mitad@0|web2@0", "nf": "fi+90|mitad@fi+90|web2@0"}
 # condiciones de evaluacion: nombre -> condicion de cada grupo
 EVAL = {"doble": {"tiny": "fi+90", "mod": "fi+90", "oi": "fi+90", "nf": "fi+90"},
         "web": {"tiny": "web1@0", "mod": "web1@0", "oi": "web1@0", "nf": "web1@0"},
@@ -79,8 +80,14 @@ def indice_nf() -> pd.DataFrame:
 
 
 def indice_oi() -> pd.DataFrame:
-    rutas = sorted(p for p in DIR_OI.glob("*.jpg") if p.stat().st_size > 5000)
-    return pd.DataFrame({"ruta": [str(p) for p in rutas], "fuente": "openimages",
+    """Reales actuales adicionales: Open Images y, si estan, mas fotos de Unsplash (unsplash2)."""
+    rutas = []
+    for d in DIRS_OI:  # unsplash2 solo cuando su descarga ha terminado (marca _completo)
+        if d != DIR_OI and not (d / "_completo").exists():
+            continue
+        rutas += sorted(p for p in d.glob("*.jpg") if p.stat().st_size > 5000)
+    fuente = ["openimages" if p.parent == DIR_OI else "unsplash" for p in rutas]
+    return pd.DataFrame({"ruta": [str(p) for p in rutas], "fuente": fuente,
                          "parte": [_parte(p.name, (70, 85)) for p in rutas], "generador": REAL, "etiqueta": 0})
 
 
@@ -128,11 +135,11 @@ class BancoAmpliado:
         for ev in EVAL.values():
             for g, c in ev.items():
                 req.add((g, c))
-        return sorted((g, *_cond(c)) for g, c in req)
+        return sorted(((g, *_cond(c)) for g, c in req), key=lambda t: (t[0], t[1], str(t[2])))
 
     # ---------------------------------------------------------- validacion
     def validar(self, miembros, frac_mod: float = 0.25, frac_oi: float = 0.25, usar_nf: bool = True,
-                umbrales=(0.3,), conds: dict | None = None) -> dict:
+                umbrales=(0.3,), conds: dict | None = None, pares_max: int | None = None) -> dict:
         """21 pares de Tiny-GenImage. En cada par se entrena con:
           - falsas: los otros cinco generadores de Tiny-GenImage y, si usar_nf, las falsas
             recientes de entrenamiento;
@@ -148,9 +155,13 @@ class BancoAmpliado:
         conds = conds or CONDS
         b, gens = self.b, self.b.gens
         pares = list(itertools.combinations(gens, 2))
+        if pares_max and pares_max < len(pares):  # submuestra fija y repartida (busquedas rapidas)
+            pares = [pares[i] for i in np.linspace(0, len(pares) - 1, pares_max).round().astype(int)]
         # orden de las filas de entrenamiento: grupo y condicion
         bloques, off = {}, 0
         for g in ("tiny", "mod", "oi", "nf"):
+            if g == "nf" and not usar_nf:
+                continue
             for c in conds[g].split("|"):
                 bloques[(g, c)] = off
                 off += len(self.df[g])
@@ -161,9 +172,11 @@ class BancoAmpliado:
             F = len(ft) + len(nf_tr)
             k_mod = min(int(round(frac_mod * F)), len(self.bm.mod_ent))
             k_oi = min(int(round(frac_oi * F)), len(self.oi_ent))
-            k_in = F - k_mod - k_oi
-            reales_in = b.reales_ent[:k_in] if k_in <= len(b.reales_ent) else \
-                np.r_[b.reales_ent, b.reales_ent[:k_in - len(b.reales_ent)]]
+            k_in = min(F - k_mod - k_oi, len(b.reales_ent))
+            sobra = F - k_mod - k_oi - k_in  # sin repetir reales de ImageNet: el resto, a las actuales
+            k_oi += min(sobra, len(self.oi_ent) - k_oi)
+            k_mod = min(F - k_in - k_oi, len(self.bm.mod_ent))
+            reales_in = b.reales_ent[:k_in]
             filas, ys = [], []
             for (g, c), o in bloques.items():
                 if g == "tiny":
@@ -207,6 +220,7 @@ class BancoAmpliado:
                 probs[e].append(np.stack(pr[e]))
             del Xe
         probs = {e: np.mean(v, 0) for e, v in probs.items()}
+        self.ultimas = (probs, pares, ev_grupos)  # para analisis por tamano
         return {u: self._puntuar(probs, pares, ev_grupos, u) for u in umbrales}
 
     def _puntuar(self, probs, pares, ev_grupos, u):
@@ -245,3 +259,29 @@ class BancoAmpliado:
         claves = [k for k in s if not k.endswith("_bien")]
         s["puntuacion"] = float(np.mean([s[k] for k in claves]))
         return s
+
+
+def reparto_reales(F: int, frac_mod: float, frac_oi: float, n_in: int, n_mod: int, n_oi: int):
+    """Cuantas reales de cada fuente para F falsas (1:1), sin repetir imagenes de ImageNet."""
+    k_mod = min(int(round(frac_mod * F)), n_mod)
+    k_oi = min(int(round(frac_oi * F)), n_oi)
+    k_in = min(F - k_mod - k_oi, n_in)
+    k_oi += min(F - k_mod - k_oi - k_in, n_oi - k_oi)
+    k_mod = min(F - k_in - k_oi, n_mod)
+    return k_in, k_mod, k_oi
+
+
+def datos_entrenamiento(ba: BancoAmpliado, rasgo: str, conds: dict, tiny_reales, tiny_falsas, mod, oi, nf):
+    """Matriz y etiquetas: cada grupo con sus condiciones (indices de fila de cada grupo)."""
+    Xs, ys = [], []
+    for g, partes in (("tiny", [(tiny_reales, 0), (tiny_falsas, 1)]), ("mod", [(mod, 0)]),
+                      ("oi", [(oi, 0)]), ("nf", [(nf, 1)])):
+        for c in conds[g].split("|"):
+            M = None
+            for ix, yv in partes:
+                if len(ix) == 0:
+                    continue
+                M = ba.matriz(rasgo, g, c) if M is None else M
+                Xs.append(M[ix])
+                ys.append(np.full(len(ix), yv, np.float32))
+    return np.concatenate(Xs), np.concatenate(ys)

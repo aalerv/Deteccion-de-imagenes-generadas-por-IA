@@ -16,6 +16,7 @@
   --violet-soft: rgba(161, 123, 255, 0.16);
   --warn: #ffb547;
   --danger: #ff5d73;
+  --amber: #ffb547;
   --radius: 18px;
   --shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 20px 50px -20px rgba(0, 0, 0, 0.9),
     0 2px 6px rgba(0, 0, 0, 0.5);
@@ -253,3 +254,8 @@ kbd { font-family: var(--mono); font-size: 11.5px; padding: 1px 6px; border-radi
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* veredicto dudoso */
+.result.is-doubt::before { background: var(--amber); box-shadow: 0 0 18px var(--amber); }
+.is-doubt .v-label { color: var(--amber); text-shadow: 0 0 22px rgba(255, 181, 71, 0.3); }
+.is-doubt .g-value { stroke: var(--amber); filter: drop-shadow(0 0 5px rgba(255, 181, 71, 0.5)); }

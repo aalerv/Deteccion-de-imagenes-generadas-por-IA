@@ -19,7 +19,7 @@ async function comprobarServidor() {
     const r = await fetch("/salud");
     const j = await r.json();
     if (j.estado !== "ok") throw new Error(j.estado);
-    estado.umbral = j.umbral ?? estado.umbral;
+    estado.umbral = j.umbral_probabilidad ?? j.umbral ?? estado.umbral;
     estado.maxMb = j.max_mb ?? estado.maxMb;
     $("#stat-umbral").textContent = fmtNum(estado.umbral);
     $("#max-mb").textContent = estado.maxMb;
@@ -114,20 +114,26 @@ function crearTarjeta(f) {
       el.classList.remove("loading");
       const p = j.probabilidad_ia;
       const ia = j.veredicto === "ia";
-      el.classList.add(ia ? "is-ai" : "is-real");
+      const duda = j.veredicto === "dudosa";
+      el.classList.add(duda ? "is-doubt" : ia ? "is-ai" : "is-real");
       kicker.textContent = "Veredicto";
-      label.textContent = ia ? "Generada por IA" : "Real";
+      label.textContent = duda ? "Dudosa" : ia ? "Generada por IA" : "Real";
       if (j.formato) chipFormato.textContent = j.formato === "MPO" ? "JPEG" : j.formato;
       if (j.dimensiones) chip(`${j.dimensiones[0]} × ${j.dimensiones[1]}`);
       requestAnimationFrame(() => { valor.style.strokeDashoffset = String(314.16 * (1 - p)); });
       animarNumero(pct, p);
-      const umbral = j.umbral ?? estado.umbral;
-      if (Math.abs(p - umbral) < ZONA_DUDOSA) {
+      const umbral = j.umbral_probabilidad ?? j.umbral ?? estado.umbral;
+      el.querySelector(".g-mark").setAttribute("transform", `rotate(${umbral * 360} 60 60)`);
+      if (duda) {
+        nota.hidden = false;
+        nota.className = "note small low";
+        nota.textContent = `El detector no se decide (${fmtPct(p)}). En validación, las imágenes en esta franja aciertan mucho menos: no la des por real ni por IA.`;
+      } else if (!j.franja_dudosa && Math.abs(p - umbral) < ZONA_DUDOSA) {
         nota.hidden = false;
         nota.className = "note small low";
         nota.textContent = `Confianza baja: ${fmtPct(p)} está cerca del umbral (${fmtPct(umbral)}). Tómalo con cautela.`;
       }
-      estado.hechas.push(ia);
+      estado.hechas.push(duda ? "dudosa" : ia);
       resumen();
     },
     error(motivo) {
@@ -157,8 +163,10 @@ function animarNumero(nodo, p) {
 
 function resumen() {
   const n = estado.hechas.length;
-  const ia = estado.hechas.filter(Boolean).length;
-  $("#summary").textContent = `${n} analizada${n === 1 ? "" : "s"} · ${ia} generada${ia === 1 ? "" : "s"} por IA · ${n - ia} real${n - ia === 1 ? "" : "es"}`;
+  const ia = estado.hechas.filter((v) => v === true).length;
+  const du = estado.hechas.filter((v) => v === "dudosa").length;
+  const re = n - ia - du;
+  $("#summary").textContent = `${n} analizada${n === 1 ? "" : "s"} · ${ia} generada${ia === 1 ? "" : "s"} por IA · ${re} real${re === 1 ? "" : "es"}` + (du ? ` · ${du} dudosa${du === 1 ? "" : "s"}` : "");
 }
 
 // ---------------------------------------------------------------- eventos

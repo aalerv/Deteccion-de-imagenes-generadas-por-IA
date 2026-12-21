@@ -80,8 +80,13 @@ def leer_imagen(datos: bytes, nombre: str) -> Image.Image:
 
 def respuesta(p: float, nombre: str | None = None, im: Image.Image | None = None) -> dict:
     det = estado["detector"]
-    r = {"veredicto": "ia" if p >= det.umbral else "real", "probabilidad_ia": round(float(p), 4),
-         "modelo": det.nombre, "umbral": det.umbral}
+    # veredicto: "ia", "real" o "dudosa" (franja elegida en validacion donde el detector falla mas);
+    # probabilidad_ia esta calibrada en validacion; puntuacion es la salida sin calibrar del ensemble
+    r = {"veredicto": det.veredicto(float(p)), "probabilidad_ia": round(float(det.calibrar(p)), 4),
+         "puntuacion": round(float(p), 4), "modelo": det.nombre, "umbral": det.umbral,
+         "umbral_probabilidad": round(float(det.calibrar(det.umbral)), 4)}
+    if det.franja:
+        r["franja_dudosa"] = [round(x, 4) for x in det.franja]
     if im is not None and im.info.get("formato"):
         r["formato"], r["dimensiones"] = im.info["formato"], im.info["dimensiones"]
     if nombre is not None:
@@ -100,6 +105,8 @@ def salud():
     det = estado.get("detector")
     return {"estado": "ok" if det else "sin modelo", "modelo": det.nombre if det else None,
             "dispositivo": det.disp if det else None, "umbral": det.umbral if det else None,
+            "umbral_probabilidad": round(float(det.calibrar(det.umbral)), 4) if det else None,
+            "franja_dudosa": [round(float(det.calibrar(x)), 4) for x in det.franja] if det and det.franja else None,
             "max_mb": MAX_BYTES // (1024 * 1024), "max_lote": MAX_LOTE}
 
 
