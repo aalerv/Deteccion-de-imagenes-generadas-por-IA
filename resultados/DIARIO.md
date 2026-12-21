@@ -138,3 +138,27 @@ Ale pide exprimir mas el modelo y una interfaz bonita. Reglas que siguen igual: 
 **15:20 Error con la GPU.** Lance la evaluacion en test, el entrenamiento de las sondas y OpenFake "en CPU" con `CUDA_VISIBLE_DEVICES=""`. En Windows, una variable vacia no oculta la tarjeta y usaron la GPU durante la reserva para planos (poco, de 0,3 a 1 GB). Se corrige con `CUDA_VISIBLE_DEVICES=-1`. Ademas, la inferencia en CPU iba en fp16, que es lentisimo; ahora usa fp32 en CPU (unas 10 veces mas rapido). Los resultados no cambian.
 
 **16:05 Aumento de reduccion (validacion, sin reales modernas, CPU).** Se entrena tambien con cada imagen reducida a la mitad (`0|fi+90|mitad@0`). Validada con imagenes reducidas a la mitad, la exactitud pasa de 0,743 a **0,961** con umbral 0,30. Con los originales queda en 0,975 (0,976 sin el aumento) y con doble JPEG en 0,979 (0,978): no cuesta nada. Anadir tambien la mitad con doble JPEG no aporta mas (0,962 / 0,972 / 0,981). Siguiente: extraer las reales modernas reducidas y validar el aumento junto con ellas.
+
+## Tercera ronda (21 de diciembre): imagenes de la web
+
+Ale prueba el detector con imagenes de Google y falla bastante; sospecha de la resolucion. Ale pide ampliar los datos sin esperar a sus imagenes. Regla nueva: commits solo en local, sin push hasta que Ale lo diga.
+
+**13:40 Cadena web.** `perturbar(im, "webK")` simula el camino de una imagen descargada de la web, con una variante fija por imagen y por K, y se aplica igual a reales y falsas. Pasos:
+- a veces un recorte o bordes de captura;
+- reescalado a un lado menor de 150 a 1024 px (1 de cada 4, miniatura de 200-500 px) con un filtro al azar;
+- JPEG o WEBP de calidad 50-95 (a veces dos veces) o PNG.
+
+La variante web1 se reserva para validar y prueba, y web2 se usa para entrenar.
+
+**14:00 Datos nuevos (ninguno de OpenFake, Pexels ni LAION):**
+- Falsas de unos 60 modelos de 2024-2026 de Rapidata/text-to-image-human-feedback-benchmark (CC BY 4.0). Casi todas en WEBP, asi que nunca se entrenan tal cual: solo con doble JPEG, reducidas o con la cadena web.
+- 6.000 de Midjourney 6 (Photoroom/midjourney-v6-recap, MIT).
+- 6.000 de DALL-E 3 (ProGamerGov/synthetic-dataset-1m-dalle3-high-quality-captions, MIT).
+- 15.000 reales de Open Images V4 (Flickr, CC BY 2.0).
+
+Reparto por familia (`src/detector_ia/ampliado.py`):
+- Grok, Seedream, Reve y Hunyuan solo para la prueba final.
+- Ideogram, Recraft, Wan, Luma y Kling solo para validar (generadores recientes no vistos).
+- El resto, 75/12,5/12,5 por imagen.
+
+**14:20 Pausa de GPU.** El portatil va con bateria: la GPU baja a 210 MHz y la bateria cae un 1 % por minuto. Las descargas siguen.
