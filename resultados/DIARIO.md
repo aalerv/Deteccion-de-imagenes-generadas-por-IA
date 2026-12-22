@@ -185,3 +185,22 @@ Las familias de validacion nunca vistas con peor deteccion web son Luma (0,79) y
 **Cambios:**
 - Bajo otras 13.128 fotos de Unsplash Lite (las que tienen EXIF de camara y no estaban ya), que entran con Open Images.
 - La API distingue un tercer veredicto, "dudosa", para la franja de probabilidad donde mas falla, y devuelve la probabilidad calibrada (Platt). Las dos cosas se ajustaran en validacion.
+
+**20:10 Disco otra vez casi lleno (6 GB libres).** Borro mas caches regenerables:
+- los rasgos de Open Images sin las fotos nuevas de Unsplash (14 GB), que ya no sirven porque el grupo cambia;
+- los rasgos de EVA02, DINOv2 y SigLIP de la primera ronda (19 GB), que no usa ningun modelo actual.
+
+**22-dic 02:10 Pausa por orden de Ale.** Paro todo lo mio: no queda ningun proceso de Python ni de GPU del detector. Caches y rasgos intactos.
+
+Por que se alargo: la pasada "original" de la red 2 con las reales nuevas tardo 6,2 h en vez de 10 min. Otro proyecto (un entrenamiento resnet34 de YT) compartia la GPU y llenaba la VRAM (7,8 GB de 8), asi que la memoria se desbordaba a RAM.
+
+**Ya hecho:**
+- Rasgos de las dos redes para Tiny-GenImage, Unsplash/COCO y las 31.951 falsas recientes, en todas las condiciones, y del test con la cadena web.
+- Reales adicionales (28.127: Open Images + 13.128 Unsplash): red 1 completa; red 2 con mitad y original.
+- Validacion con la red 1 sola, 7 pares: puntuacion 0,756 (modelo actual) a 0,912 (todo, C x3). Con las Unsplash nuevas, las fotos de Unsplash bien tras la cadena web pasan de 0,82 a 0,86.
+
+**Para retomar, en orden y con la GPU libre (mirar nvidia-smi y GPU_TURNOS.md):**
+1. Faltan 3 pasadas de la red 2 (fi+90, web1, web2): `python logs/extraer_ampliado.py oi`. Las ya hechas se saltan solas; el `.tmp` a medias se sobrescribe.
+2. Validacion completa (21 pares, 3 cabezas), que elige umbral, calibracion de Platt y franja dudosa: `python logs/elegir_final.py todo_C3,todo_C3_f35,todo`. Escribe en `resultados/validacion_final.jsonl`.
+3. Anotar aqui la eleccion y lanzar una sola vez el test: `python scripts/evaluar_ampliado.py --config "..." --umbral U --franja BAJO ALTO`.
+4. Modelo de la app: `python scripts/entrenar_ampliado.py ...`, y despues anadir la calibracion y la franja con `Detector.guardar`. Copiarlo a `modelos/detector.pt`, revisar API e interfaz, actualizar el README y hacer commit local (sin push).
