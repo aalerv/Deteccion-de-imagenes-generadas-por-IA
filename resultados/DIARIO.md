@@ -206,3 +206,57 @@ Por que se alargo: la pasada "original" de la red 2 con las reales nuevas tardo 
 4. Modelo de la app: `python scripts/entrenar_ampliado.py ...`, y despues anadir la calibracion y la franja con `Detector.guardar`. Copiarlo a `modelos/detector.pt`, revisar API e interfaz, actualizar el README y hacer commit local (sin push).
 
 **23-dic 03:20-03:30.** Retomo con el portatil en bateria. La red 2 avanza a 1,5-3 s por lote. Ale pide parar porque aun no puede enchufarlo. Paro sin completar ninguna pasada nueva: la de doble JPEG iba al 55 % y se repetira entera. El punto de parada y los pasos para retomar son los mismos que el 22-dic. Antes de retomar, comprobar que el portatil esta enchufado.
+
+## 24-dic 00:50: eleccion final en validacion (antes de abrir el test)
+
+Validacion completa (21 pares de generadores, 3 redes, condiciones doble/web/mitad/orig, reales:falsas 1:1):
+
+| config | puntuacion | web reales | web falsas |
+|---|---|---|---|
+| todo | 0,9346 | 0,869 | 0,917 |
+| todo_C3 | 0,9371 | 0,879 | 0,918 |
+| todo_C3_f35 | 0,9388 | 0,881 | 0,921 |
+
+Elegida: todo_C3_f35. Miembros clip_L14q:c13 (C=9e-4), clip_L14q_recorte:cp13-23m y cp8-12m (C=3e-3),
+max_iter 100; 35 % de las reales de Unsplash/COCO y 35 % de Open Images/unsplash2, el resto ImageNet.
+Umbral 0,35. Calibracion Platt a=1,6406, b=0,8612. Franja dudosa [0,22, 0,60): 10 % de imagenes
+dudosas en validacion, exactitud equilibrada 0,980 fuera de ella. El test se ejecuta una sola vez con esto.
+
+## 24-dic 01:50: test final del modelo ampliado (unica consulta)
+
+`scripts/evaluar_ampliado.py` con la eleccion de arriba. Resultados en `resultados/ampliado_test.csv`.
+
+Tiny-GenImage, dejar un generador fuera (media de 7 pliegues, 1:1, umbral 0,35):
+
+| condicion | exactitud | reales bien | falsas bien | AUC | modelo general anterior |
+|---|---|---|---|---|---|
+| original | 0,956 | 0,985 | 0,927 | 0,993 | 0,974 |
+| doble JPEG | 0,959 | 0,972 | 0,949 | 0,992 | 0,963 |
+| JPEG 90 / 75 / 50 | 0,922 / 0,950 / 0,943 | | | | 0,952 / 0,955 / 0,916 |
+| mitad | 0,946 | 0,957 | 0,942 | 0,986 | 0,668 |
+| web1 | 0,858 | 0,887 | 0,839 | 0,938 | sin medir |
+
+Empeora: originales (0,974 -> 0,956) y JPEG 90 (0,952 -> 0,922), sobre todo VQDM en JPEG 90 (0,652 de falsas)
+y ADM y Midjourney en originales. Mejora mucho: mitad (0,668 -> 0,946) y JPEG 50.
+
+Modelo de la app (todos los datos de entrenamiento) contra la prueba de reales actuales (6.300: Unsplash, COCO,
+Open Images) y falsas recientes de prueba (7.308, de ellas 4.346 de familias que nunca vio: grok, seedream, reve, hunyuan):
+
+| condicion | exactitud 1:1 | reales bien | falsas bien | dudosas | reales bien fuera de franja | falsas bien fuera de franja |
+|---|---|---|---|---|---|---|
+| original | 0,985 | 0,974 | 0,996 | 4,2 % | 0,993 | 0,999 |
+| web1 | 0,928 | 0,869 | 0,987 | 14,1 % | 0,955 | 0,995 |
+
+Por fuente en web1, reales bien: Unsplash 0,871, COCO 0,911, Open Images 0,851. Falsas de familias nunca vistas en web1: 0,985.
+El punto debil sigue siendo la foto real degradada como en la web: 13 % de reales tomadas por IA; de las que no caen en la franja dudosa, el 4,5 %.
+
+## 24-dic: modelo de la app y OpenFake
+
+`scripts/entrenar_ampliado.py` con la eleccion de la validacion (umbral 0,35, Platt a=1,6406 b=0,8612, franja 0,22-0,60).
+Guardado en `modelos/detector_ampliado.pt` y copiado a `modelos/detector.pt` (el modelo general sigue en `modelos/detector_general.pt`).
+
+OpenFake (19 generadores, 1.900 falsas, reales LAION + Pexels). Aviso: varias de sus familias estan ya en el entrenamiento.
+- Exactitud 0,832 (general 0,858), AUC 0,942 (0,939). JPEG 90: 0,756.
+- Falsas detectadas 95,1 % (general 85,7 %). Midjourney 6 96 %, Seedream 4 83 %, GPT Image 1 94 %.
+- Reales bien 71,3 % (general 85,8 %); Pexels 68,5 %, LAION 73,0 %. Con la franja: 57,2 % reales seguras, 33,4 % dudosas, 9,5 % IA con p >= 0,60.
+Es la regresion principal: el modelo desconfia mas de las reales de fuentes que no vio. No se ha ajustado nada con estos datos.

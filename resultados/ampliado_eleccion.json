@@ -1,0 +1,10 @@
+{
+  "config": "clip_L14q:c13 [{\"C\": 0.0009, \"max_iter\": 100}] || clip_L14q_recorte:cp13-23m [{\"C\": 0.003, \"max_iter\": 100}] || clip_L14q_recorte:cp8-12m [{\"C\": 0.003, \"max_iter\": 100}]",
+  "umbral": 0.35,
+  "franja": [
+    0.22,
+    0.6
+  ],
+  "frac_mod": 0.35,
+  "frac_oi": 0.35
+}

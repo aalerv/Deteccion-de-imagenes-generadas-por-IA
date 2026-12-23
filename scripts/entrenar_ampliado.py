@@ -28,6 +28,8 @@ if __name__ == "__main__":
     ap.add_argument("--umbral", type=float, required=True)
     ap.add_argument("--frac-mod", type=float, default=0.25)
     ap.add_argument("--frac-oi", type=float, default=0.25)
+    ap.add_argument("--platt", type=float, nargs=2, metavar=("A", "B"), help="calibracion elegida en validacion")
+    ap.add_argument("--franja", type=float, nargs=2, metavar=("BAJO", "ALTO"), help="franja dudosa elegida en validacion")
     ap.add_argument("--nombre", default="ensemble CLIP ViT-L/14 (datos ampliados y cadena web)")
     ap.add_argument("--destino", default=str(RAIZ / "modelos" / "detector_ampliado.pt"))
     args = ap.parse_args()
@@ -50,5 +52,7 @@ if __name__ == "__main__":
         X, y = A.datos_entrenamiento(ba, r, A.CONDS, reales[:k_in], falsas, mod[:k_mod], oi[:k_oi], nf)
         entrenados.append((r, sonda.crear(cab).fit(X, y)))
         print("entrenado", r, X.shape, flush=True)
-    Detector.guardar(args.destino, args.nombre, entrenados, cfg["frecuencia"]["lado"], args.umbral)
+    Detector.guardar(args.destino, args.nombre, entrenados, cfg["frecuencia"]["lado"], args.umbral,
+                     calibracion={"a": args.platt[0], "b": args.platt[1]} if args.platt else None,
+                     franja=tuple(args.franja) if args.franja else None)
     print("Guardado", args.destino)
