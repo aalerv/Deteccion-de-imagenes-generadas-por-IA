@@ -228,7 +228,7 @@ class Banco:
 
     def _matriz_df(self, rasgo: str, df: pd.DataFrame, perturbacion: str, jpeg) -> np.ndarray:
         """Rasgos de un subconjunto de imagenes (sin pasar por la cache en memoria del banco)."""
-        clave = (rasgo, "sub", len(df), perturbacion, jpeg)
+        clave = (rasgo, "sub", len(df), str(df.ruta.iloc[0]) if len(df) else "", str(df.ruta.iloc[-1]) if len(df) else "", perturbacion, jpeg)
         if clave not in self._memo:
             partes = []
             for parte in rasgo.split("+"):

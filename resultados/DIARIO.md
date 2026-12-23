@@ -260,3 +260,88 @@ OpenFake (19 generadores, 1.900 falsas, reales LAION + Pexels). Aviso: varias de
 - Falsas detectadas 95,1 % (general 85,7 %). Midjourney 6 96 %, Seedream 4 83 %, GPT Image 1 94 %.
 - Reales bien 71,3 % (general 85,8 %); Pexels 68,5 %, LAION 73,0 %. Con la franja: 57,2 % reales seguras, 33,4 % dudosas, 9,5 % IA con p >= 0,60.
 Es la regresion principal: el modelo desconfia mas de las reales de fuentes que no vio. No se ha ajustado nada con estos datos.
+
+## 23-dic 07:25: cuarta ronda (menos falsas alarmas con reales), espacio en disco
+
+Disco con 5 GB libres. Borrado, todo reconstruible: `data/raw/data` (parquets de Tiny-GenImage, 7,8 GB; ya extraidos en
+`data/imagenes`, se rebajan con `scripts/descargar_datos.py`) y de la cache de Hugging Face los pesos de SigLIP SO400M,
+DINOv2 L/14 y CLIP ViT-H/14 (extractores descartados, 8,2 GB).
+
+Plan de la cuarta ronda (anotado antes de validar):
+- Reales variadas (`scripts/descargar_reales_variadas.py`, bytes originales): WIT de Wikipedia (CC BY-SA, antes de 2021)
+  y capturas de apps de Rico (2017, CC BY 4.0) para entrenar; PD12M sin Wikimedia ni el Met (dominio publico: iNaturalist,
+  museos y archivos) y capturas de webs (silatus, CC BY-NC-SA) solo para validar, como fuentes enteras no vistas;
+  Met Museum Open Access (CC0) solo para la prueba. Nada de OpenFake, Pexels ni LAION. La red va a 1,2 MB/s, asi que
+  son unas 7.000 de WIT, 3.000 de Rico, 1.500 de PD12M, 300 webs y 3.000 del Met.
+- Validacion (`logs/elegir_variadas.py`): 21 pares, 3 redes, condiciones doble/web/mitad/orig. Criterio =
+  (2 x reales + falsas) / 3, reales = media de reales reservadas (rv) y reales actuales de validacion bien clasificadas,
+  falsas = falsas recientes de validacion detectadas; con la restriccion de detectar al menos el 95 % de las falsas
+  recientes en la condicion web. Configuraciones: base (la actual), var10, var20, var25 y var20 con C/3.
+  Se elige umbral (0,15-0,75), calibracion de Platt y franja dudosa en validacion.
+- El modelo nuevo va a la API solo si mejora el criterio de validacion de la configuracion actual.
+- Prueba (`scripts/evaluar_variadas.py`, una vez): reales del Met y de prueba de Unsplash/COCO/Open Images frente a
+  falsas recientes de prueba, original y web, comparando el nuevo con el actual y con detector_general.pt.
+  Sera la segunda consulta de las falsas recientes de prueba (antes: tercera version), la tercera de las reales
+  actuales de prueba (modelo general y tercera version) y la
+  primera del Met. OpenFake se consulta una vez al final (seria su cuarta consulta: primer modelo, general, ampliado).
+
+23-dic 08:10. Descarga hecha (indice en `data/reales_variadas/indice.csv`). Notas:
+- WIT de `wit_base` viene en miniaturas de 300 px de ancho (ya recomprimidas por Wikimedia); el Met de `openaccess`,
+  a unos 550 px, y el primer fragmento es casi todo del departamento "The American Wing", asi que se baja otro
+  fragmento (00060) para que la prueba tenga mas variedad.
+- Linea base en validacion (configuracion actual, umbral elegido 0,40): reales reservadas bien 0,716 doble / 0,664 web /
+  0,758 mitad / 0,785 original; reales actuales de validacion 0,91-0,98; falsas recientes 0,96-0,99. Criterio 0,889.
+  Confirma lo que vio OpenFake: con fuentes no vistas, un cuarto o un tercio de las reales sale como IA.
+- Mantengo el equipo despierto mientras trabajo (permiso de la app, sin tocar el plan de energia); Ale ha bloqueado el PC.
+- 08:30: el Met de prueba queda en 1.500 de The American Wing y 1.500 de Islamic Art (fragmentos 00000 y 00030).
+
+## 23-dic 08:45: eleccion de la cuarta ronda en validacion (antes de abrir el test)
+
+`resultados/validacion_variadas.jsonl`. Criterio = (2 x reales + falsas) / 3 con falsas recientes en web >= 0,95:
+
+| config | umbral | criterio | reales | falsas | reales reservadas web / original | reales actuales web | falsas web |
+|---|---|---|---|---|---|---|---|
+| base (modelo actual) | 0,40 | 0,889 | 0,843 | 0,982 | 0,664 / 0,785 | 0,906 | 0,960 |
+| var10 | 0,40 | 0,920 | 0,890 | 0,981 | 0,768 / 0,870 | 0,897 | 0,958 |
+| var20 | 0,40 | 0,923 | 0,894 | 0,981 | 0,793 / 0,880 | 0,885 | 0,959 |
+| **var25** | 0,40 | **0,924** | 0,895 | 0,980 | 0,790 / 0,882 | 0,888 | 0,958 |
+| var20 con C/3 | 0,40 | 0,920 | 0,890 | 0,981 | 0,790 / 0,878 | 0,876 | 0,958 |
+
+Elegida var25: mismos miembros y C que el modelo actual (c13 C=9e-4; cp13-23m y cp8-12m C=3e-3), reales 30 % Unsplash/COCO,
+30 % Open Images/unsplash2, 25 % WIT+Rico y 15 % ImageNet. Umbral 0,40 (con 0,45 las falsas web bajan a 0,946, por debajo
+de 0,95). Platt a=1,6250, b=0,4120. Franja dudosa [0,29, 0,62): 9,9 % dudosas, 0,973 fuera. Mejora el criterio del modelo
+actual (0,889 a 0,924), asi que ira a la API. Empeora un poco: reales actuales en web (0,906 a 0,888) y la puntuacion
+antigua apenas cambia (0,937).
+- 08:55: el primer intento del test se paro antes de medir nada (cargaba las redes CLIP de los tres modelos y llenaba la GPU); se relanza solo con las cabezas. No se vio ningun resultado.
+
+## 23-dic 09:10: test de la cuarta ronda (unica consulta)
+
+`scripts/evaluar_variadas.py`, resultados en `resultados/variadas_test.csv`. Consultas: primera del Met, segunda de las
+falsas recientes de prueba, tercera de las reales actuales de prueba. Cada modelo con su umbral y su franja
+(nuevo 0,40 y 0,29-0,62; actual 0,35 y 0,22-0,60; general 0,30 sin franja). Falsas: 7.308 recientes de prueba.
+
+| condicion | modelo | Met bien | actuales bien | falsas bien | familias reservadas bien | dudosas, media de reales y falsas (Met / actuales) |
+|---|---|---|---|---|---|---|
+| original | nuevo | **0,937** | **0,980** | 0,990 | 0,987 | 6,2 % / 3,6 % |
+| original | actual | 0,917 | 0,974 | **0,996** | **0,994** | 9,1 % / 4,2 % |
+| original | general | 0,924 | 0,874 | 0,548 | 0,411 | sin franja |
+| web | nuevo | 0,720 | **0,881** | 0,974 | 0,969 | 18,5 % / 12,6 % |
+| web | actual | 0,648 | 0,869 | **0,987** | **0,985** | 22,7 % / 14,1 % |
+| web | general | **0,733** | 0,795 | 0,256 | 0,222 | sin franja |
+
+Fuera de la franja (Met, web): reales bien 0,838 nuevo frente a 0,788 actual; falsas bien 0,988 frente a 0,995.
+Mejora moderada y en la direccion buscada: menos reales tomadas por IA, sobre todo en fuentes no vistas, con las falsas
+web aun por encima del 95 %. El Met degradado sigue siendo dificil (28 % de reales por encima del umbral).
+El modelo nuevo pasa a `modelos/detector.pt`; el anterior sigue en `modelos/detector_ampliado.pt` (identico, comprobado).
+
+## 23-dic 09:35: OpenFake con el modelo de la cuarta ronda (unica consulta; cuarta de OpenFake en total)
+
+| modelo | exactitud | AUC | reales bien (LAION / Pexels) | falsas bien | JPEG 90 exactitud |
+|---|---|---|---|---|---|
+| general | **0,858** | 0,939 | **0,858** (0,925 / 0,750) | 0,857 | 0,760 |
+| tercera version | 0,832 | 0,942 | 0,713 (0,730 / 0,685) | **0,951** | 0,756 |
+| cuarta version | 0,850 | **0,943** | 0,775 (0,807 / 0,724) | 0,925 | 0,760 |
+
+Con la franja 0,29-0,62: reales 66,8 % seguras, 25,7 % dudosas, 7,5 % IA con seguridad (antes 9,5 %). Las falsas que mas
+se escapan: Seedream 4 (74 %), Flux 1.1 Pro (79 %), Ideogram 3 (82 %). Recupera la mitad de lo perdido en reales,
+a cambio de 2,6 puntos de falsas. No se ha elegido nada con estos datos.

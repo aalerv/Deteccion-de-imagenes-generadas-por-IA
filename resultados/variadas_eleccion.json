@@ -1,0 +1,17 @@
+{
+  "nombre": "variadas",
+  "config": "clip_L14q:c13 [{\"C\": 0.0009, \"max_iter\": 100}] || clip_L14q_recorte:cp13-23m [{\"C\": 0.003, \"max_iter\": 100}] || clip_L14q_recorte:cp8-12m [{\"C\": 0.003, \"max_iter\": 100}]",
+  "umbral": 0.4,
+  "franja": [
+    0.29,
+    0.62
+  ],
+  "platt": [
+    1.625044264381397,
+    0.41198334650172846
+  ],
+  "frac_mod": 0.3,
+  "frac_oi": 0.3,
+  "frac_var": 0.25,
+  "destino": "C:\\Users\\Usuario\\Documents\\PROYECTOS\\Deteccion-Imagenes-IA\\modelos\\detector_variadas.pt"
+}

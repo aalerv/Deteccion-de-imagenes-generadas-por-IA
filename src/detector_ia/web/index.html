@@ -30,7 +30,7 @@
       <ul class="stats" aria-label="Datos del modelo">
         <li><span class="num">98,5 %</span><span class="muted small">exactitud con generadores de 2024-2025</span></li>
         <li><span class="num">8</span><span class="muted small">formatos: JPEG, PNG, WEBP, HEIC…</span></li>
-        <li><span class="num" id="stat-umbral">0,35</span><span class="muted small">umbral de decisión</span></li>
+        <li><span class="num" id="stat-umbral">0,40</span><span class="muted small">umbral de decisión</span></li>
       </ul>
     </section>
 
@@ -70,7 +70,7 @@
           <div class="panel">
             <h3>Cómo decide</h3>
             <p>Usa <b>CLIP ViT-L/14</b> congelado y lee sus <b>capas intermedias</b>, que conservan más detalle de bajo nivel que la última. Tres regresiones logísticas miran la imagen de dos formas: entera y reescalada (capa 13) y un recorte central sin reducir, que conserva las huellas finas del generador (media de las capas 8 a 12 y de la 13 a la 23). El veredicto es la media de las tres. Si la probabilidad cae en una franja intermedia, responde <b>«dudosa»</b> en lugar de arriesgarse.</p>
-            <p>Cada imagen de entrenamiento entra en varias versiones: tal cual, con doble compresión JPEG, a mitad de tamaño y degradada como una imagen descargada de internet (reducida, recortada y recomprimida en JPEG o WEBP). Así no aprende el formato del archivo ni se pierde con fotos pequeñas. El umbral (0,35), la calibración de la probabilidad y la franja dudosa se eligieron en validación.</p>
+            <p>Cada imagen de entrenamiento entra en varias versiones: tal cual, con doble compresión JPEG, a mitad de tamaño y degradada como una imagen descargada de internet (reducida, recortada y recomprimida en JPEG o WEBP). Así no aprende el formato del archivo ni se pierde con fotos pequeñas. Entre las reales hay también ilustraciones, mapas, escaneos y capturas de pantalla, para que no tome por IA todo lo que no sea una foto típica. El umbral (0,40), la calibración de la probabilidad y la franja dudosa se eligieron en validación, dando más peso a no marcar reales como IA.</p>
           </div>
           <div class="panel">
             <h3>Resultados en prueba</h3>
@@ -79,15 +79,15 @@
               <tbody>
                 <tr class="hl"><td>Fotos actuales e IA 2024-2025, archivo original</td><td class="r num">0,985</td></tr>
                 <tr class="hl"><td>Lo mismo, degradado como en la web</td><td class="r num">0,928</td></tr>
-                <tr><td>Generador no visto (Tiny-GenImage)</td><td class="r num">0,956</td></tr>
-                <tr><td>Lo mismo, a mitad de tamaño</td><td class="r num">0,946</td></tr>
+                <tr><td>Objetos del Met (fuente no vista) e IA, original</td><td class="r num">0,963</td></tr>
+                <tr><td>Lo mismo, degradado como en la web</td><td class="r num">0,845</td></tr>
               </tbody>
             </table>
-            <p class="hint">Tantas reales como falsas. Con imágenes degradadas como en la web reconoce el 86,9 % de las fotos reales y detecta el 98,7 % de las generadas, también el 98,5 % de cuatro familias de generadores que nunca vio (Grok, Seedream, Reve y Hunyuan). Fuera de la franja dudosa acierta el 95,5 % de las reales y el 99,5 % de las falsas.</p>
+            <p class="hint">Tantas reales como falsas. Con imágenes degradadas como en la web reconoce el 88,1 % de las fotos reales actuales y detecta el 97,4 % de las generadas, también el 96,9 % de cuatro familias de generadores que nunca vio (Grok, Seedream, Reve y Hunyuan). Fuera de la franja dudosa acierta el 95,8 % de las reales y el 98,8 % de las falsas.</p>
           </div>
           <div class="panel">
             <h3>Con qué se entrenó</h3>
-            <p>Unas 38.600 imágenes generadas (Tiny-GenImage con siete generadores de 2022-2023 y 24.600 de más de 60 modelos de 2024-2025: Rapidata, Midjourney 6 y DALL-E 3) y otras tantas fotos reales: ImageNet, Unsplash, COCO y Open Images.</p>
+            <p>Unas 38.600 imágenes generadas (Tiny-GenImage con siete generadores de 2022-2023 y 24.600 de más de 60 modelos de 2024-2025: Rapidata, Midjourney 6 y DALL-E 3) y otras tantas reales: fotos de ImageNet, Unsplash, COCO y Open Images, imágenes de Wikipedia (ilustraciones, mapas, escaneos) y capturas de apps.</p>
             <div class="tags">
               <span>Flux</span><span>GPT Image</span><span>Imagen</span><span>Midjourney 6</span><span>DALL-E 3</span><span>Nano Banana</span><span>Qwen</span><span>Stable Diffusion</span><span>y más de 50</span>
             </div>
@@ -95,10 +95,10 @@
           <div class="panel warn-panel">
             <h3>Limitaciones</h3>
             <ul>
-              <li>Con fotos <b>reales muy comprimidas o pequeñas</b>, como las de Google Imágenes, el 13 % supera el umbral; parte de ellas sale como dudosa y el resto se toma por IA.</li>
-              <li>Con reales de fuentes que no vio (LAION y fotos de stock de Pexels) reconoce el 71 %: un tercio sale como dudosa y el 9,5 % se toma por IA. Una respuesta «dudosa» no es un indicio de IA.</li>
-              <li><b>Ilustraciones, capturas de pantalla y fotos muy editadas</b> (HDR, filtros) son reales difíciles: el modelo las confunde más.</li>
-              <li>Con generadores más antiguos y todo recomprimido en JPEG 90, detecta menos (0,922 frente a 0,952 del modelo anterior).</li>
+              <li>Con fotos <b>reales muy comprimidas o pequeñas</b>, como las de Google Imágenes, el 12 % de las fotos actuales y el 28 % de las de una fuente que no vio (objetos del Met) supera el umbral; parte sale como dudosa y el resto se toma por IA.</li>
+              <li>Con reales de fuentes que no vio (LAION y fotos de stock de Pexels) reconoce el 77,5 %: una de cada cuatro sale como dudosa y el 7,5 % se toma por IA. Una respuesta «dudosa» no es un indicio de IA.</li>
+              <li><b>Ilustraciones, capturas de pantalla y fotos muy editadas</b> (HDR, filtros) siguen siendo reales difíciles, aunque menos que en la versión anterior.</li>
+              <li>Se le escapan más algunas falsas recientes: Seedream 4 (74 % detectadas), Flux 1.1 Pro (79 %) e Ideogram 3 (82 %).</li>
               <li>Capturas de pantalla, recortes y filtros también mueven la probabilidad. Úsalo como un indicio, no como una prueba.</li>
             </ul>
           </div>
