@@ -204,3 +204,5 @@ Por que se alargo: la pasada "original" de la red 2 con las reales nuevas tardo 
 2. Validacion completa (21 pares, 3 cabezas), que elige umbral, calibracion de Platt y franja dudosa: `python logs/elegir_final.py todo_C3,todo_C3_f35,todo`. Escribe en `resultados/validacion_final.jsonl`.
 3. Anotar aqui la eleccion y lanzar una sola vez el test: `python scripts/evaluar_ampliado.py --config "..." --umbral U --franja BAJO ALTO`.
 4. Modelo de la app: `python scripts/entrenar_ampliado.py ...`, y despues anadir la calibracion y la franja con `Detector.guardar`. Copiarlo a `modelos/detector.pt`, revisar API e interfaz, actualizar el README y hacer commit local (sin push).
+
+**23-dic 03:20-03:30.** Retomo con el portatil en bateria. La red 2 avanza a 1,5-3 s por lote. Ale pide parar porque aun no puede enchufarlo. Paro sin completar ninguna pasada nueva: la de doble JPEG iba al 55 % y se repetira entera. El punto de parada y los pasos para retomar son los mismos que el 22-dic. Antes de retomar, comprobar que el portatil esta enchufado.
