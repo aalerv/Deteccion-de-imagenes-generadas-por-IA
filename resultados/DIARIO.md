@@ -314,7 +314,7 @@ actual (0,889 a 0,924), asi que ira a la API. Empeora un poco: reales actuales e
 antigua apenas cambia (0,937).
 - 08:55: el primer intento del test se paro antes de medir nada (cargaba las redes CLIP de los tres modelos y llenaba la GPU); se relanza solo con las cabezas. No se vio ningun resultado.
 
-## 23-dic 09:10: test de la cuarta ronda (unica consulta)
+## 23-dic 09:00: test de la cuarta ronda (unica consulta)
 
 `scripts/evaluar_variadas.py`, resultados en `resultados/variadas_test.csv`. Consultas: primera del Met, segunda de las
 falsas recientes de prueba, tercera de las reales actuales de prueba. Cada modelo con su umbral y su franja
@@ -334,7 +334,7 @@ Mejora moderada y en la direccion buscada: menos reales tomadas por IA, sobre to
 web aun por encima del 95 %. El Met degradado sigue siendo dificil (28 % de reales por encima del umbral).
 El modelo nuevo pasa a `modelos/detector.pt`; el anterior sigue en `modelos/detector_ampliado.pt` (identico, comprobado).
 
-## 23-dic 09:35: OpenFake con el modelo de la cuarta ronda (unica consulta; cuarta de OpenFake en total)
+## 23-dic 09:10: OpenFake con el modelo de la cuarta ronda (unica consulta; cuarta de OpenFake en total)
 
 | modelo | exactitud | AUC | reales bien (LAION / Pexels) | falsas bien | JPEG 90 exactitud |
 |---|---|---|---|---|---|
