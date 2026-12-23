@@ -207,7 +207,7 @@ Por que se alargo: la pasada "original" de la red 2 con las reales nuevas tardo 
 
 **23-dic 03:20-03:30.** Retomo con el portatil en bateria. La red 2 avanza a 1,5-3 s por lote. Ale pide parar porque aun no puede enchufarlo. Paro sin completar ninguna pasada nueva: la de doble JPEG iba al 55 % y se repetira entera. El punto de parada y los pasos para retomar son los mismos que el 22-dic. Antes de retomar, comprobar que el portatil esta enchufado.
 
-## 24-dic 00:50: eleccion final en validacion (antes de abrir el test)
+## 23-dic 00:15: eleccion final en validacion (antes de abrir el test)
 
 Validacion completa (21 pares de generadores, 3 redes, condiciones doble/web/mitad/orig, reales:falsas 1:1):
 
@@ -222,7 +222,7 @@ max_iter 100; 35 % de las reales de Unsplash/COCO y 35 % de Open Images/unsplash
 Umbral 0,35. Calibracion Platt a=1,6406, b=0,8612. Franja dudosa [0,22, 0,60): 10 % de imagenes
 dudosas en validacion, exactitud equilibrada 0,980 fuera de ella. El test se ejecuta una sola vez con esto.
 
-## 24-dic 01:50: test final del modelo ampliado (unica consulta)
+## 23-dic 01:00: test final del modelo ampliado (unica consulta)
 
 `scripts/evaluar_ampliado.py` con la eleccion de arriba. Resultados en `resultados/ampliado_test.csv`.
 
@@ -250,7 +250,7 @@ Open Images) y falsas recientes de prueba (7.308, de ellas 4.346 de familias que
 Por fuente en web1, reales bien: Unsplash 0,871, COCO 0,911, Open Images 0,851. Falsas de familias nunca vistas en web1: 0,985.
 El punto debil sigue siendo la foto real degradada como en la web: 13 % de reales tomadas por IA; de las que no caen en la franja dudosa, el 4,5 %.
 
-## 24-dic: modelo de la app y OpenFake
+## 23-dic 01:45: modelo de la app y OpenFake
 
 `scripts/entrenar_ampliado.py` con la eleccion de la validacion (umbral 0,35, Platt a=1,6406 b=0,8612, franja 0,22-0,60).
 Guardado en `modelos/detector_ampliado.pt` y copiado a `modelos/detector.pt` (el modelo general sigue en `modelos/detector_general.pt`).
