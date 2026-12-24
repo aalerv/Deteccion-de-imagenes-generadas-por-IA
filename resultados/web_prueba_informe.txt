@@ -1,0 +1,70 @@
+n reales 100, n IA 100, umbral 0.58, franja [0.19, 0.84)
+F1 0.832 (IC 95 % 0.764-0.889)
+exactitud equilibrada 0.855 (0.805-0.900)
+reales bien 0.990 (0.970-1.000); IA bien 0.720 (0.630-0.800)
+dudosas: reales 0.090, IA 0.490
+errores con seguridad: reales tomadas por IA 0.010, IA tomadas por reales 0.030
+tiempo medio por peticion 0.258 s
+
+por fuente:
+                   n  aciertos  dudosas
+clase fuente                           
+ia    gpt         25     0.680    0.720
+      nanobanana  25     0.760    0.280
+      rapidata    25     0.920    0.360
+      seedream45  25     0.520    0.600
+real  aic         11     0.909    0.091
+      coches      16     1.000    0.062
+      food101     17     1.000    0.176
+      loc         11     1.000    0.091
+      mascotas    17     1.000    0.176
+      nasa        11     1.000    0.000
+      wider       17     1.000    0.000
+
+por tipo:
+                       n  aciertos  dudosas
+clase tipo                                 
+ia    ia             100     0.720    0.490
+real  animales        17     1.000    0.176
+      archivo         11     1.000    0.091
+      comida          17     1.000    0.176
+      ilustraciones   11     0.909    0.091
+      nasa            11     1.000    0.000
+      personas        17     1.000    0.000
+      productos       16     1.000    0.062
+
+por generador:
+                                            n  aciertos  dudosas
+clase generador                                                 
+ia    flux-2-pro-25-11-25                   6     0.833    0.333
+      gpt-image (ChatGPT)                  25     0.680    0.720
+      hidream-I1-full                       5     1.000    0.000
+      imagen-4.0-ultra-generate-exp-05-20   5     1.000    0.000
+      nano-banana                          25     0.760    0.280
+      recraft-v3-24-7-25                    5     0.800    1.000
+      seedream-3-24-7-25                    4     1.000    0.500
+      seedream-4.5                         25     0.520    0.600
+
+por version_vista:
+                      n  aciertos  dudosas
+clase version_vista                       
+ia    no             14     0.929    0.500
+      si             86     0.686    0.488
+
+por lado:
+                 n  aciertos  dudosas
+clase lado                           
+ia    801-1300  50     0.840    0.320
+      >1300     50     0.600    0.660
+real  <=400      4     1.000    0.250
+      401-800   47     1.000    0.128
+      801-1300  45     0.978    0.022
+      >1300      4     1.000    0.250
+
+por formato:
+                 n  aciertos  dudosas
+clase formato                        
+ia    JPEG      34     0.765    0.588
+      PNG       55     0.673    0.400
+      WEBP      11     0.818    0.636
+real  JPEG     100     0.990    0.090

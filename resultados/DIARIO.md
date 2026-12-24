@@ -414,3 +414,9 @@ Estado al parar (orden de Ale: terminar OpenFake y dejar el resto para mañana):
 - `logs/f1_validacion.py` y `logs/duplicados_test_nuevo.py` pasan a `scripts/` (la carpeta `logs/` no está en git); `evaluar_f1.py` ya no depende de `logs/`: la calibración de Platt y la franja dudosa están copiadas en `scripts/f1_validacion.py`.
 - README e interfaz con las cifras de la quinta versión.
 - Pruebas: 15 de 15 bien. API con el modelo nuevo: una foto de Flickr30k sale real (0,0 %), una imagen de Kandinsky 2.2 sale IA (100 %) y la misma foto en HEIC sale real (0,2 %). Tiempo con la GPU: 61 ms por imagen suelta y 35 ms en lotes de 32 (cuarta versión: 38 y 24 ms).
+
+## 24-dic 10:00-13:15: capturas nuevas y prueba con imágenes de la web
+
+- Capturas de la interfaz rehechas con el modelo de la quinta versión y ejemplos de licencia libre (Met y PD12M en CC0; Midjourney 6 y DALL-E 3 de conjuntos MIT). Commit local fbbe228.
+- Prueba con imágenes de la web, sin entrenar ni ajustar nada (informe en `resultados/web_prueba_informe.md`). Wikimedia Commons dejó de servir descargas (429) y Openverse agotó su cuota diaria; se usaron conjuntos públicos con los archivos tal como se publicaron (4 fuentes de IA y 7 de reales, máximo un tercio por fuente). Lista cerrada con semilla 0 antes de predecir; 31 duplicados con imágenes ya usadas fuera. Antes de predecir se rehicieron 4 fuentes que salían repetidas (Rapidata) o de una sola clase (Food-101, mascotas, coches).
+- Resultado: F1 0,832 (IC 95 % 0,764-0,889), exactitud 0,855; reales bien 99 %, IA bien 72 %; 49 % de las IA en la franja dudosa. Fallos: paisajes fotorrealistas (Nano Banana, Seedream 4.5), ilustraciones y anime de GPT Image, fotos de estudio de Seedream 4.5; una pintura de Van Gogh tomada por IA. Reducir las imágenes grandes a 1024 px no cambia la detección.
