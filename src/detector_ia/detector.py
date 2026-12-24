@@ -1,7 +1,9 @@
 """Detector listo para usar: rasgos congelados + cabezas entrenadas, guardado en un archivo.
 
 Lo usan la app de Streamlit y la API. Un detector es una lista de miembros
-(rasgo, cabeza); la probabilidad final es la media de sus probabilidades.
+(rasgo, cabeza); la probabilidad final es la media de sus probabilidades. Opcionalmente
+lleva ademas un CLIP afinado con LoRA (paquete["lora"]): entonces la probabilidad final es
+(1 - peso) * media de las cabezas + peso * probabilidad del LoRA.
 """
 from __future__ import annotations
 
@@ -66,6 +68,16 @@ class Detector:
                     ext = parte.split(":")[0]
                     if ext not in self.redes:
                         self.redes[ext] = extractores._Red(extractores.CATALOGO[ext], self.disp)
+        self.lora, self.peso_lora = None, 0.0
+        if paquete.get("lora"):
+            from . import lora
+            L = paquete["lora"]
+            a = L["args"]
+            m = lora.ClipLoRA(capa=a["capa"], desde=a["desde"], rango=a["rango"])
+            falta = m.load_state_dict(L["estado"], strict=False)
+            assert not falta.unexpected_keys, falta.unexpected_keys
+            self.lora = m.to(self.disp).eval()
+            self.peso_lora = float(L["peso"])
 
     @classmethod
     def cargar(cls, ruta: str | Path) -> "Detector":
@@ -73,11 +85,14 @@ class Detector:
 
     @staticmethod
     def guardar(ruta: str | Path, nombre: str, miembros_entrenados: list, lado_frecuencia: int = 256,
-                umbral: float = UMBRAL, calibracion: dict | None = None, franja: tuple | None = None):
-        """miembros_entrenados: [(rasgo, cabeza ajustada de sonda)]."""
+                umbral: float = UMBRAL, calibracion: dict | None = None, franja: tuple | None = None,
+                lora: dict | None = None):
+        """miembros_entrenados: [(rasgo, cabeza ajustada de sonda o su estado ya guardado)].
+        lora: {"args": {...capa, desde, rango}, "estado": parametros entrenables, "peso": float}."""
         paquete = {"nombre": nombre, "lado_frecuencia": lado_frecuencia, "umbral": umbral,
                    "calibracion": calibracion, "franja": list(franja) if franja else None,
-                   "miembros": [(r, _estado_cabeza(m)) for r, m in miembros_entrenados]}
+                   "miembros": [(r, m if isinstance(m, dict) else _estado_cabeza(m)) for r, m in miembros_entrenados],
+                   "lora": lora}
         Path(ruta).parent.mkdir(parents=True, exist_ok=True)
         torch.save(paquete, ruta)
 
@@ -115,4 +130,10 @@ class Detector:
                     partes.append(extractores.seleccionar(capas, final, sel))
             X = torch.as_tensor(np.concatenate(partes, 1), dtype=torch.float32, device=self.disp)
             probs.append(cabeza(X).cpu().numpy())
-        return np.mean(probs, 0)
+        p = np.mean(probs, 0)
+        if self.lora is not None:
+            x = torch.stack([self.lora.prep(im) for im in imagenes]).to(self.disp)
+            with torch.autocast("cuda", dtype=torch.float16, enabled=self.disp == "cuda"):
+                pl = torch.sigmoid(self.lora(x).float()).cpu().numpy()
+            p = (1 - self.peso_lora) * p + self.peso_lora * pl
+        return p

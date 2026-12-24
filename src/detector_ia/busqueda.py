@@ -107,14 +107,7 @@ class Banco:
             X = rasgos_fijos.rasgos_frecuencia(df, perturbacion, self.cfg, jpeg)
         else:
             ext, sel = parte.split(":")
-            clave_red = (ext, conjunto, perturbacion, jpeg)
-            if clave_red not in self._redes:
-                # se lee entero a memoria una vez: indexar capas sobre el archivo
-                # mapeado obliga a recorrerlo completo en cada seleccion
-                capas, final = extractores.rasgos(df, ext, perturbacion, jpeg)
-                self._redes[clave_red] = (None if capas is None else np.array(capas), np.array(final))
-            capas, final = self._redes[clave_red]
-            X = extractores.seleccionar(capas, final, sel)
+            X = extractores.rasgos_sel(df, ext, sel, perturbacion, jpeg)
         X = np.ascontiguousarray(X, dtype=np.float32)
         self._memo[clave] = X
         return X
@@ -233,8 +226,7 @@ class Banco:
             partes = []
             for parte in rasgo.split("+"):
                 ext, sel = parte.split(":")
-                capas, final = extractores.rasgos(df, ext, perturbacion, jpeg)
-                partes.append(extractores.seleccionar(capas, final, sel))
+                partes.append(extractores.rasgos_sel(df, ext, sel, perturbacion, jpeg))
             self._memo[clave] = np.ascontiguousarray(np.concatenate(partes, 1), dtype=np.float32)
         return self._memo[clave]
 

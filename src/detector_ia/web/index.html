@@ -28,9 +28,9 @@
       <h1>¿Real o <span class="grad">generada por IA</span>?</h1>
       <p class="lead muted">Sube una o varias fotos y el modelo estima la probabilidad de que las haya creado un generador de imágenes. Las imágenes se analizan en este equipo y no salen de él.</p>
       <ul class="stats" aria-label="Datos del modelo">
-        <li><span class="num">98,5 %</span><span class="muted small">exactitud con generadores de 2024-2025</span></li>
+        <li><span class="num">0,984</span><span class="muted small">F1 con fuentes y generadores que no vio</span></li>
         <li><span class="num">8</span><span class="muted small">formatos: JPEG, PNG, WEBP, HEIC…</span></li>
-        <li><span class="num" id="stat-umbral">0,40</span><span class="muted small">umbral de decisión</span></li>
+        <li><span class="num" id="stat-umbral">0,56</span><span class="muted small">umbral de decisión</span></li>
       </ul>
     </section>
 
@@ -69,21 +69,22 @@
         <div class="about-grid">
           <div class="panel">
             <h3>Cómo decide</h3>
-            <p>Usa <b>CLIP ViT-L/14</b> congelado y lee sus <b>capas intermedias</b>, que conservan más detalle de bajo nivel que la última. Tres regresiones logísticas miran la imagen de dos formas: entera y reescalada (capa 13) y un recorte central sin reducir, que conserva las huellas finas del generador (media de las capas 8 a 12 y de la 13 a la 23). El veredicto es la media de las tres. Si la probabilidad cae en una franja intermedia, responde <b>«dudosa»</b> en lugar de arriesgarse.</p>
-            <p>Cada imagen de entrenamiento entra en varias versiones: tal cual, con doble compresión JPEG, a mitad de tamaño y degradada como una imagen descargada de internet (reducida, recortada y recomprimida en JPEG o WEBP). Así no aprende el formato del archivo ni se pierde con fotos pequeñas. Entre las reales hay también ilustraciones, mapas, escaneos y capturas de pantalla, para que no tome por IA todo lo que no sea una foto típica. El umbral (0,40), la calibración de la probabilidad y la franja dudosa se eligieron en validación, dando más peso a no marcar reales como IA.</p>
+            <p>Usa <b>CLIP ViT-L/14</b> congelado y lee sus <b>capas intermedias</b>, que conservan más detalle de bajo nivel que la última. Tres redes pequeñas (MLP) miran la imagen de dos formas: entera y reescalada (capa 13) y un recorte central sin reducir, que conserva las huellas finas del generador (media de las capas 8 a 12 y de la 13 a la 23). Una copia de CLIP afinada con <b>LoRA</b> con imágenes degradadas como en la web da una segunda opinión: el veredicto es la media de las redes (75 %) y de esa copia (25 %). Si la probabilidad cae en una franja intermedia, responde <b>«dudosa»</b> en lugar de arriesgarse.</p>
+            <p>Cada imagen de entrenamiento entra en varias versiones: tal cual, con doble compresión JPEG, a mitad de tamaño y degradada como una imagen descargada de internet (reducida, recortada y recomprimida en JPEG o WEBP). Así no aprende el formato del archivo ni se pierde con fotos pequeñas. Entre las reales hay también ilustraciones, mapas, escaneos y capturas de pantalla, para que no tome por IA todo lo que no sea una foto típica. El modelo, el umbral, la calibración de la probabilidad y la franja dudosa se eligieron en validación por F1, con fuentes de reales que el modelo no ve al entrenar.</p>
           </div>
           <div class="panel">
             <h3>Resultados en prueba</h3>
             <table class="mini">
-              <thead><tr><th>Detector</th><th class="r">Exactitud</th></tr></thead>
+              <thead><tr><th>Prueba</th><th class="r">F1</th><th class="r">Exactitud</th></tr></thead>
               <tbody>
-                <tr class="hl"><td>Fotos actuales e IA 2024-2025, archivo original</td><td class="r num">0,985</td></tr>
-                <tr class="hl"><td>Lo mismo, degradado como en la web</td><td class="r num">0,928</td></tr>
-                <tr><td>Objetos del Met (fuente no vista) e IA, original</td><td class="r num">0,963</td></tr>
-                <tr><td>Lo mismo, degradado como en la web</td><td class="r num">0,845</td></tr>
+                <tr class="hl"><td>Fuentes y generadores nunca vistos, original</td><td class="r num">0,984</td><td class="r num">0,984</td></tr>
+                <tr class="hl"><td>Lo mismo, degradado como en la web</td><td class="r num">0,948</td><td class="r num">0,949</td></tr>
+                <tr><td>Fotos actuales y del Met e IA 2024-2025, original</td><td class="r num">0,985</td><td class="r num">0,985</td></tr>
+                <tr><td>Lo mismo, degradado como en la web</td><td class="r num">0,952</td><td class="r num">0,951</td></tr>
+                <tr><td>OpenFake (19 generadores de 2024-2025)</td><td class="r num">0,867</td><td class="r num">0,877</td></tr>
               </tbody>
             </table>
-            <p class="hint">Tantas reales como falsas. Con imágenes degradadas como en la web reconoce el 88,1 % de las fotos reales actuales y detecta el 97,4 % de las generadas, también el 96,9 % de cuatro familias de generadores que nunca vio (Grok, Seedream, Reve y Hunyuan). Fuera de la franja dudosa acierta el 95,8 % de las reales y el 98,8 % de las falsas.</p>
+            <p class="hint">Tantas reales como falsas; F1 con la IA como clase positiva. La prueba nueva son fotos de Flickr30k y pinturas de WikiArt frente a Kandinsky 2.2 y 3, Würstchen y Kolors. Degradadas como en la web reconoce el 96,7 % de esas reales y detecta el 93,1 % de las generadas. La versión anterior daba 0,886 y 0,862.</p>
           </div>
           <div class="panel">
             <h3>Con qué se entrenó</h3>
@@ -95,10 +96,10 @@
           <div class="panel warn-panel">
             <h3>Limitaciones</h3>
             <ul>
-              <li>Con fotos <b>reales muy comprimidas o pequeñas</b>, como las de Google Imágenes, el 12 % de las fotos actuales y el 28 % de las de una fuente que no vio (objetos del Met) supera el umbral; parte sale como dudosa y el resto se toma por IA.</li>
-              <li>Con reales de fuentes que no vio (LAION y fotos de stock de Pexels) reconoce el 77,5 %: una de cada cuatro sale como dudosa y el 7,5 % se toma por IA. Una respuesta «dudosa» no es un indicio de IA.</li>
+              <li>Con imágenes <b>muy comprimidas o pequeñas</b>, como las de Google Imágenes, entre el 17 % y el 26 % sale como <b>«dudosa»</b>. Una respuesta «dudosa» no es un indicio de IA ni de foto real.</li>
+              <li>De las fotos reales de una fuente que no vio (objetos del Met) degradadas como en la web, el 12,7 % supera el umbral, aunque solo el 4 % se toma por IA con seguridad.</li>
               <li><b>Ilustraciones, capturas de pantalla y fotos muy editadas</b> (HDR, filtros) siguen siendo reales difíciles, aunque menos que en la versión anterior.</li>
-              <li>Se le escapan más algunas falsas recientes: Seedream 4 (74 % detectadas), Flux 1.1 Pro (79 %) e Ideogram 3 (82 %).</li>
+              <li>Se le escapan bastantes falsas de algunos generadores recientes: Qwen-Image (39 % detectadas), Seedream 4 (52 %), Flux 1.1 Pro (58 %) e Ideogram 3 (65 %). En OpenFake detecta el 79,7 % de las falsas y reconoce el 95,8 % de las reales.</li>
               <li>Capturas de pantalla, recortes y filtros también mueven la probabilidad. Úsalo como un indicio, no como una prueba.</li>
             </ul>
           </div>
@@ -108,7 +109,7 @@
   </main>
 
   <footer class="footer muted small">
-    Tiny-GenImage · CLIP ViT-L/14 con sondas lineales · <a href="/docs">API documentada en /docs</a>
+    CLIP ViT-L/14 con redes MLP y LoRA · <a href="/docs">API documentada en /docs</a>
   </footer>
 
   <template id="tpl-card">

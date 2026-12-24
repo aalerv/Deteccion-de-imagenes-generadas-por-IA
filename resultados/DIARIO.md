@@ -345,3 +345,72 @@ El modelo nuevo pasa a `modelos/detector.pt`; el anterior sigue en `modelos/dete
 Con la franja 0,29-0,62: reales 66,8 % seguras, 25,7 % dudosas, 7,5 % IA con seguridad (antes 9,5 %). Las falsas que mas
 se escapan: Seedream 4 (74 %), Flux 1.1 Pro (79 %), Ideogram 3 (82 %). Recupera la mitad de lo perdido en reales,
 a cambio de 2,6 puntos de falsas. No se ha elegido nada con estos datos.
+
+## 23-dic 20:10: ronda F1, plan y limpieza
+
+Objetivo de Ale: más F1 (positiva = IA, conjuntos 1:1), sobre todo degradado como en la web y con reales de fuentes no vistas.
+
+- Caché: borrados 11,3 GB de `cache/rasgos` que ya no usa ninguna parte del proyecto (lista en `logs/cache_sobrante.txt`, generada por `logs/claves_en_uso.py`). Nueva caché compacta `cache/seleccion` (6 GB) con solo las capas que usan los modelos; comprobado que reproduce las predicciones del modelo de la API (diferencia máxima 0,0005 en 50.000 imágenes, un veredicto distinto, justo en el umbral).
+- Validación nueva, una sola partición: se entrena solo con la parte de entrenamiento de cada grupo y se mide con reales reservadas (PD12M y webs) y reales actuales de validación frente a las falsas recientes de validación (familias vistas y nuevas), en original y con la cadena web. Criterio: F1 medio de original y web (reales: media de reservadas y actuales); se informa también del peor corte (fuente de reales × familia de falsas × condición).
+- Test y OpenFake anteriores ya consultados varias veces: no se usan para decidir. Test nuevo reservado antes de entrenar nada (ver abajo).
+
+## 23-dic 21:00-22:50: pilotos en validación
+
+| modelo | F1 criterio | peor corte | original | web |
+|---|---:|---:|---:|---:|
+| lineal (configuración actual, reentrenada sin validación) | 0,936 | 0,884 | 0,961 | 0,911 |
+| MLP (512, dropout 0,5) | 0,965 | 0,924 | 0,980 | 0,950 |
+| MLP grande (1024) | 0,966 | 0,925 | 0,981 | 0,952 |
+| MLP fuerte (256, más regularización) | 0,965 | 0,925 | 0,980 | 0,950 |
+| LoRA piloto (24.000 por clase, 1 época) | 0,947 | 0,890 | 0,972 | 0,922 |
+| LoRA completo (2 épocas, cadena web en el entrenamiento) | 0,958 | 0,905 | 0,979 | 0,935 |
+| 3 MLP + LoRA (peso 0,25) | 0,969 | 0,928 | 0,984 | 0,953 |
+
+Las MLP usan épocas fijas, sin parada temprana. Como las variantes y el umbral se eligen en esta validación, la elección final se hace en la mitad A de cada grupo (filas pares) y se informa en la mitad B: lineal 0,935 (peor 0,880), 3 MLP 0,965 (0,921), 3 MLP + LoRA 0,969 (0,924).
+
+## 23-dic 22:55: elección, antes del test
+
+Elegido en la mitad A: 3 MLP + LoRA con peso 0,25, umbral 0,58, Platt a=1,555 b=-0,252, franja dudosa [0,19, 0,84) (como mucho un 10 % de dudosas en validación). Modelo: `modelos/detector_f1.pt`.
+
+Test nuevo (`data/test_nuevo`, `scripts/descargar_test_nuevo.py`), con fuentes y generadores que no se han usado nunca:
+- reales: 1.200 fotos de Flickr30k y 1.132 obras de WikiArt; se quitan 45 y 55 que se parecen (dHash, distancia ≤ 6) a alguna real de entrenamiento o validación (`logs/duplicados_test_nuevo.py`);
+- falsas: Kandinsky 2.2 (1.632), Würstchen (1.632), Kandinsky 3 (280) y Kolors (160); ninguno está entre los 63 generadores recientes ni en Tiny-GenImage.
+Las falsas son PNG y las reales JPEG: en "original" las falsas pasan por doble JPEG, como en los test anteriores. Se consulta una vez, con el modelo nuevo, el actual y el general. Consultas del test anterior (Met y actuales): 2; OpenFake: 5 tras esta ronda.
+
+## 23-dic 23:30: test de la ronda F1 (consulta única)
+
+F1 con tantas reales como falsas (cada fuente de reales pesa lo mismo), umbral de cada modelo. Original: falsas con doble JPEG.
+
+| prueba | condición | nuevo | actual (cuarta versión) | general |
+|---|---|---:|---:|---:|
+| test anterior (Met y actuales frente a falsas recientes) | original | 0,985 | 0,975 | 0,665 |
+| test anterior | web | 0,952 | 0,897 | 0,343 |
+| test nuevo (Flickr30k y WikiArt frente a Kandinsky 2.2/3, Würstchen, Kolors) | original | 0,984 | 0,886 | 0,917 |
+| test nuevo | web | 0,948 | 0,862 | 0,760 |
+
+Reales bien (nuevo / actual): Met 96,2 / 93,7 % en original y 87,3 / 72,0 % en web; actuales 99,9 / 98,0 % y 98,5 / 88,1 %; Flickr30k 100 / 99,9 % y 99,6 / 95,8 %; WikiArt 94,8 / 49,1 % y 93,8 / 45,0 %.
+Falsas bien (nuevo / actual): recientes 99,0 / 99,0 % y 97,3 / 97,4 %; test nuevo 99,4 / 99,8 % y 93,1 / 98,1 % (Kandinsky 2.2 91,9 / 97,2 %, Würstchen 93,0 / 98,7 % en web).
+Lo que empeora: detecta menos falsas del test nuevo degradadas como en la web, y la franja dudosa es más ancha (17 % de dudosas en el test anterior en web y 26 % en el nuevo, frente al 16 % y 17 %); a cambio casi no toma reales por IA con seguridad (2,2 % en el test anterior en web, antes 7,6 %).
+
+## 24-dic 00:00: OpenFake con el modelo de la ronda F1 (quinta consulta) y parada hasta mañana
+
+| condición | modelo | F1 | exactitud | reales bien | falsas bien |
+|---|---|---:|---:|---:|---:|
+| original | nuevo | 0,867 | 0,877 | 95,8 % | 79,7 % |
+| original | cuarta versión | 0,861 | 0,850 | 77,5 % | 92,5 % |
+| JPEG 90 | nuevo | 0,835 | 0,850 | 93,7 % | 76,2 % |
+| JPEG 90 | cuarta versión | 0,782 | 0,760 | 65,8 % | 86,1 % |
+
+Empeora la detección de falsas de OpenFake: Qwen-Image 39 %, Seedream 4 52 %, Flux 1.1 Pro 58 %, Ideogram 3 65 %.
+
+Estado al parar (orden de Ale: terminar OpenFake y dejar el resto para mañana):
+- `modelos/detector.pt` ya es el modelo nuevo (copia de `modelos/detector_f1.pt`); el anterior está en `modelos/detector_variadas.pt` (comprobado idéntico con cmp antes de copiar). Para volver atrás: `cp modelos/detector_variadas.pt modelos/detector.pt`.
+- Pesos LoRA en `modelos/lora_total.pt`; cabezas en `resultados/f1/*_cabezas.pt`; probabilidades de validación y test en `resultados/f1/`; test en `resultados/f1_test.csv`; OpenFake en `resultados/openfake/f1_*.csv`.
+- Pendiente mañana (unos 45 min, sin GPU salvo una prueba corta): README e interfaz con las cifras; `CUDA_VISIBLE_DEVICES=-1 .venv/Scripts/python.exe -m pytest -q`; prueba de humo de `Detector.cargar("modelos/detector.pt")` con una real y una falsa; commit local como aale21 (detector.py, extractores.py, busqueda.py, scripts nuevos `descargar_test_nuevo.py`, `piloto_lora_web.py`, `evaluar_f1.py`, logs `f1_validacion.py`, resultados); borrar `cache/rasgos` (unos 110 GB, la caché compacta `cache/seleccion` basta) y `modelos/lora_piloto.pt`; reiniciar la API con `iniciar_api.bat`.
+
+## 24-dic 09:00-09:50: cierre de la ronda F1
+
+- Caché: borrada `cache/rasgos` entera (188 archivos, 117,9 GB; comprobado antes que la ruta está dentro del proyecto y sin enlaces). Se conservan `cache/seleccion` (6,4 GB, la que usan los modelos), `cache/clip` y `cache/frecuencia` (0,3 GB, líneas base). Quedan 115 GB libres. `modelos/lora_piloto.pt` se conserva.
+- `logs/f1_validacion.py` y `logs/duplicados_test_nuevo.py` pasan a `scripts/` (la carpeta `logs/` no está en git); `evaluar_f1.py` ya no depende de `logs/`: la calibración de Platt y la franja dudosa están copiadas en `scripts/f1_validacion.py`.
+- README e interfaz con las cifras de la quinta versión.
+- Pruebas: 15 de 15 bien. API con el modelo nuevo: una foto de Flickr30k sale real (0,0 %), una imagen de Kandinsky 2.2 sale IA (100 %) y la misma foto en HEIC sale real (0,2 %). Tiempo con la GPU: 61 ms por imagen suelta y 35 ms en lotes de 32 (cuarta versión: 38 y 24 ms).

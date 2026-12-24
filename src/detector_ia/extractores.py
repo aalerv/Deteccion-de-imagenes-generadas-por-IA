@@ -28,6 +28,7 @@ from tqdm import tqdm
 from .datos import RAIZ, abrir, perturbar, recomprimir_jpeg
 
 CACHE = RAIZ / "cache" / "rasgos"
+CACHE_SEL = RAIZ / "cache" / "seleccion"  # solo las capas que usan los modelos (float16), mucho mas pequena
 
 
 @dataclass(frozen=True)
@@ -348,3 +349,22 @@ def seleccionar(capas, final, sel: str) -> np.ndarray:
             bloque = bloque.mean(1, keepdims=True)
         salida[i:i + 2000] = bloque.reshape(len(bloque), -1)
     return salida
+
+
+def rasgos_sel(df: pd.DataFrame, ex, sel: str, perturbacion: str = "original",
+               jpeg_previo: int | str | None = None) -> np.ndarray:
+    """Matriz de una seleccion de capas, desde la cache compacta (cache/seleccion) si existe.
+    Si no, la calcula desde la cache completa (o extrayendo) y la guarda en la compacta."""
+    if isinstance(ex, str):
+        ex = CATALOGO[ex]
+    clave = _clave(list(df.ruta), f"{ex.modelo}|{ex.pesos}|{ex.prep}|{ex.paso_capas}|{perturbacion}|{jpeg_previo}")
+    f = CACHE_SEL / ex.nombre / f"{clave}_{sel}.npy"
+    if f.exists():
+        return np.asarray(np.load(f), dtype=np.float32)
+    capas, final = rasgos(df, ex, perturbacion, jpeg_previo)
+    X = seleccionar(capas, final, sel)
+    f.parent.mkdir(parents=True, exist_ok=True)
+    tmp = f.with_suffix(".tmp.npy")
+    np.save(tmp, X.astype(np.float16))
+    tmp.replace(f)
+    return np.asarray(np.load(f), dtype=np.float32)  # igual que en las lecturas siguientes
