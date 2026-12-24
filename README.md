@@ -25,6 +25,8 @@ Incluye una **interfaz web** y una **API REST** que aceptan fotos en casi cualqu
 
 ![Interfaz web del detector](imagenes/interfaz.png)
 
+Imágenes de ejemplo de las capturas: un cuenco y una moneda del Met y una rana de PD12M (CC0), y una imagen de Midjourney 6 y otra de DALL-E 3 de datasets con licencia MIT.
+
 ## Cómo funciona
 
 1. **Rasgos congelados por capa.** Cada imagen pasa por CLIP ViT-L/14 (pesos de OpenAI) sin entrenarlo. De cada uno de sus 24 bloques se guardan el token de clase y la media de los tokens de parche. Las capas intermedias conservan más detalle de bajo nivel que la última y generalizan mejor a generadores nuevos.
