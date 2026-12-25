@@ -434,6 +434,48 @@ Las 200 imágenes de la web guiaron qué tipos se reforzaron en esta ronda, así
 
 Es el modelo que usan la API y la interfaz (`modelos/detector.pt`). La quinta versión se conserva como `modelos/detector_quinta.pt` (idéntica a `detector_f1.pt`). Para volver a ella basta copiarla sobre `modelos/detector.pt`.
 
+## Séptima ronda: redes más grandes (piloto, no se escala)
+
+**Lección de la sexta versión.** En validación el criterio subió de 0,944 a 0,967. En la prueba de 1.898 imágenes, en cambio, el F1 solo pasó de 0,805 a 0,821. La validación construida con los datos de entrenamiento no representa bien las imágenes reales de internet.
+
+Por eso, desde esta ronda la prueba de 1.898 deja de ser una prueba y pasa a ser **desarrollo**:
+- ya se miraron sus fallos;
+- sirve para comparar y elegir umbrales, nunca para entrenar pesos;
+- se elige en la mitad A y se informa en la mitad B.
+
+Se añade también una validación con fuentes enteras fuera del entrenamiento: Qwen-Image-2512, Lamoda, PD12M, webs y familias de falsas de validación.
+
+**Prueba final nueva** (`scripts/septima_prueba.py`), cerrada antes de predecir y todavía sin consultar:
+- 688 imágenes, 344 reales y 344 generadas, de fuentes que no se habían usado en nada.
+- Reales: publicaciones de Reddit, Tumblr y Bluesky (So-Fake-OOD) y fotos de Flickr (KonIQ-10k).
+- Generadas: 15 generadores de 2024-2026 de So-Fake-OOD (FLUX.2, GPT Image 1.5 y 2, Nano Banana 2, Seedream 4.5, Imagen 4, HiDream, Recraft v3, Ideogram 2 y 3 y otros) y CivitAI.
+- Los mismos controles que la de 1.898: duplicados, contenido no apto, tipos igualados y copia con formatos igualados.
+- No llegó a 1.000 porque había pocas reales de fuentes nuevas. KonIQ y Reddit aportan 150 de las 344 reales cada una.
+
+**Piloto** (`scripts/septima_piloto.py`, `resultados/septima/piloto.csv`). La receta es la misma para todas las redes:
+- 3.000 imágenes de entrenamiento, en doble JPEG y con la cadena web;
+- token de clase y media de parches en cuatro profundidades;
+- regresión logística sobre esos rasgos;
+- recorte sin reducir (las teselas usan cinco recortes).
+
+F1 en la mitad B de desarrollo con el formato igualado:
+
+| Extractor | Sonda sola | Modelo actual + sonda | Reales bien (sonda) | IA bien (sonda) | AUC fuera, web |
+|---|---:|---:|---:|---:|---:|
+| CLIP ViT-L/14 de OpenAI (el actual) | 0,798 | 0,845 | 80,1 % | 80,2 % | 0,963 |
+| EVA02-L/14 CLIP | 0,788 | 0,845 | 70,8 % | 84,9 % | 0,956 |
+| CLIP actual con cinco teselas sin reducir | 0,813 | 0,838 | 74,8 % | 86,6 % | 0,964 |
+| DINOv2 ViT-L/14 con registros | 0,723 | 0,809 | 57,4 % | 81,9 % | 0,940 |
+| SigLIP2 SO400M a 512 px | 0,707 | 0,813 | 46,2 % | 85,5 % | 0,895 |
+| *Modelo actual completo (sexta versión)* | *0,833* | | *84,6 %* | *83,0 %* | |
+
+**Conclusión: no se escala.** La condición era ganar al menos 0,02 de F1 en desarrollo, y ninguna red la cumple:
+- La mejor son las cinco teselas: +0,015 frente al mismo CLIP con un solo recorte.
+- Las redes más grandes o distintas (SigLIP2, DINOv2, EVA02) quedan por debajo. Detectan igual o más IA, sobre todo paisajes y FLUX.2 klein, pero toman muchas más reales por IA.
+- Mezclar el modelo actual con una sonda sube el F1 de 0,833 a 0,845, pero esa misma subida se consigue con la sonda del extractor actual: no viene de una red más grande.
+
+La prueba final queda cerrada y sin consultar para una ronda que sí cambie el modelo.
+
 ## El atajo del formato
 
 En GenImage las reales son JPEG de ImageNet y las falsas, PNG sin comprimir. Un detector puede aprender a distinguir la compresión en lugar del generador ([Grommelt et al., 2024](https://arxiv.org/abs/2403.17608)). Aquí se comprobó en cuatro pasos, cada uno destapando un atajo más sutil:
@@ -631,6 +673,7 @@ scripts/
   sexta_datos.py           datos de entrenamiento de IA 2025-2026 y reales del mismo tipo
   sexta_ronda.py           rasgos, MLP, LoRA y elección en validación de la sexta versión
   sexta_tests_anteriores.py, sexta_fallos.py  pruebas anteriores y análisis de fallos
+  septima_prueba.py, septima_piloto.py  prueba final nueva y piloto de extractores más grandes
   resumen.py               tablas de resultados/resumen.md
 api.py, iniciar_api.bat    API REST e interfaz web (src/detector_ia/web)
 app.py                     demo en Streamlit

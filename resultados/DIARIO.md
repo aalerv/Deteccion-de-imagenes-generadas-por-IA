@@ -452,3 +452,12 @@ Parada (orden de Ale, 04:10 UTC): se cortó `sexta_tests_anteriores.py` a medias
 - Fallos en la prueba de 1.898 (`scripts/sexta_fallos.py`, `resultados/sexta/fallos_prueba_1898.csv`): lo peor para los dos modelos son los paisajes generados (52 %) y FLUX.2 klein (58 %); el nuevo empeora en producto de Gemini 3.1 Flash Image / GPT Image 2 y en IA grande en original, y mejora en reales de producto, DOCCI y Danbooru y en ilustraciones generadas.
 - Como el nuevo gana en validación, pasa a ser el de la API: `modelos/detector.pt` = `detector_sexta.pt` (comprobado con cmp); la quinta queda en `modelos/detector_quinta.pt` (idéntica a `detector_f1.pt`). README e interfaz actualizados; pruebas 15 de 15 bien.
 - Caché: borrada `cache/rasgos` (2 carpetas, 2,7 GB, toda de esta ronda; la de rondas anteriores ya se había borrado). Se conservan `cache/seleccion` (6,5 GB), `data/sexta` y `pruebas_web_2000`.
+
+## 25-dic 15:15-19:10 (hora local): sexta versión en GitHub y séptima ronda (piloto de redes más grandes)
+
+- Push de main a aalerv: afbd747 → 8b3e7f4 (4 commits de aale21, sin pesos ni datos).
+- Lección: la validación de la sexta subió 0,944 → 0,967 y la prueba de 1.898 solo 0,805 → 0,821. Desde ahora la de 1.898 es desarrollo (mitad A para elegir, mitad B para informar), más una validación con fuentes enteras fuera.
+- Prueba final nueva (`pruebas_final/`, fuera de git; `scripts/septima_prueba.py`, semilla 7000): 688 imágenes (344 + 344) de So-Fake-OOD (reales de Reddit, Tumblr y Bluesky; 15 generadores), CivitAI y KonIQ-10k. Cerrada antes de predecir y SIN consultar. No llega a 1.000 por falta de reales de fuentes nuevas; el tope por fuente se subió de 100 a 150 antes de predecir nada, y KonIQ y Reddit dan 150 reales cada una.
+- Piloto (`scripts/septima_piloto.py`, `resultados/septima/piloto.csv`): sonda con 3.000 imágenes. F1 mitad B igualada: CLIP actual 0,798; EVA02 0,788; teselas 0,813; DINOv2 0,723; SigLIP2 a 512 0,707. Modelo actual 0,833; actual + sonda 0,845 (también con la sonda del CLIP actual). Ninguna llega a +0,02: no se escala y el modelo de la app no cambia.
+- DINOv3 no se probó: sus pesos piden aceptar condiciones con una cuenta.
+- Pesos de SigLIP2 y DINOv2 bajados con curl a `modelos/externos` (5,8 GB, fuera de git); la descarga de huggingface_hub se colgaba. Borradas dos descargas a medias mías de DINOv2 en la caché de Hugging Face (0,8 GB) y `cache/rasgos` del piloto (5 carpetas, 6,3 GB).
