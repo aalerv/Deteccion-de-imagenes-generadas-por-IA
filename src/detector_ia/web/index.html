@@ -28,9 +28,9 @@
       <h1>¿Real o <span class="grad">generada por IA</span>?</h1>
       <p class="lead muted">Sube una o varias fotos y el modelo estima la probabilidad de que las haya creado un generador de imágenes. Las imágenes se analizan en este equipo y no salen de él.</p>
       <ul class="stats" aria-label="Datos del modelo">
-        <li><span class="num">0,984</span><span class="muted small">F1 con fuentes y generadores que no vio</span></li>
+        <li><span class="num">0,987</span><span class="muted small">F1 con fuentes y generadores que no vio</span></li>
         <li><span class="num">8</span><span class="muted small">formatos: JPEG, PNG, WEBP, HEIC…</span></li>
-        <li><span class="num" id="stat-umbral">0,56</span><span class="muted small">umbral de decisión</span></li>
+        <li><span class="num" id="stat-umbral">0,62</span><span class="muted small">umbral de decisión</span></li>
       </ul>
     </section>
 
@@ -77,18 +77,18 @@
             <table class="mini">
               <thead><tr><th>Prueba</th><th class="r">F1</th><th class="r">Exactitud</th></tr></thead>
               <tbody>
-                <tr class="hl"><td>Fuentes y generadores nunca vistos, original</td><td class="r num">0,984</td><td class="r num">0,984</td></tr>
-                <tr class="hl"><td>Lo mismo, degradado como en la web</td><td class="r num">0,948</td><td class="r num">0,949</td></tr>
-                <tr><td>Fotos actuales y del Met e IA 2024-2025, original</td><td class="r num">0,985</td><td class="r num">0,985</td></tr>
-                <tr><td>Lo mismo, degradado como en la web</td><td class="r num">0,952</td><td class="r num">0,951</td></tr>
-                <tr><td>OpenFake (19 generadores de 2024-2025)</td><td class="r num">0,867</td><td class="r num">0,877</td></tr>
+                <tr class="hl"><td>1.898 imágenes con IA de 2025-2026, formato igualado</td><td class="r num">0,821</td><td class="r num">0,832</td></tr>
+                <tr class="hl"><td>Fuentes y generadores nunca vistos, original</td><td class="r num">0,987</td><td class="r num">0,987</td></tr>
+                <tr><td>Lo mismo, degradado como en la web</td><td class="r num">0,946</td><td class="r num">0,947</td></tr>
+                <tr><td>Fotos actuales y del Met e IA 2024-2025, web</td><td class="r num">0,960</td><td class="r num">0,960</td></tr>
+                <tr><td>OpenFake (19 generadores de 2024-2025)</td><td class="r num">0,868</td><td class="r num">0,879</td></tr>
               </tbody>
             </table>
-            <p class="hint">Tantas reales como falsas; F1 con la IA como clase positiva. La prueba nueva son fotos de Flickr30k y pinturas de WikiArt frente a Kandinsky 2.2 y 3, Würstchen y Kolors. Degradadas como en la web reconoce el 96,7 % de esas reales y detecta el 93,1 % de las generadas. La versión anterior daba 0,886 y 0,862.</p>
+            <p class="hint">Tantas reales como falsas; F1 con la IA como clase positiva. La prueba de 1.898 imágenes mezcla fotos, producto, paisajes, ilustraciones y capturas con FLUX.2, Nano Banana Pro, Z-Image, GPT Image y otros generadores de 2025-2026: acierta el 89,5 % de las reales y detecta el 77 % de las generadas (la versión anterior daba 0,805). La prueba nueva son fotos de Flickr30k y pinturas de WikiArt frente a Kandinsky 2.2 y 3, Würstchen y Kolors.</p>
           </div>
           <div class="panel">
             <h3>Con qué se entrenó</h3>
-            <p>Unas 38.600 imágenes generadas (Tiny-GenImage con siete generadores de 2022-2023 y 24.600 de más de 60 modelos de 2024-2025: Rapidata, Midjourney 6 y DALL-E 3) y otras tantas reales: fotos de ImageNet, Unsplash, COCO y Open Images, imágenes de Wikipedia (ilustraciones, mapas, escaneos) y capturas de apps.</p>
+            <p>Unas 40.000 imágenes generadas (Tiny-GenImage con siete generadores de 2022-2023, 24.600 de más de 60 modelos de 2024-2025 y unas 1.400 de 2025-2026: FLUX.2, GPT Image, Nano Banana Pro, Midjourney 6.1) y otras tantas reales: fotos de ImageNet, Unsplash, COCO y Open Images, imágenes de Wikipedia (ilustraciones, mapas, escaneos), capturas de apps, productos, moda y dibujos.</p>
             <div class="tags">
               <span>Flux</span><span>GPT Image</span><span>Imagen</span><span>Midjourney 6</span><span>DALL-E 3</span><span>Nano Banana</span><span>Qwen</span><span>Stable Diffusion</span><span>y más de 50</span>
             </div>
@@ -96,10 +96,10 @@
           <div class="panel warn-panel">
             <h3>Limitaciones</h3>
             <ul>
-              <li>Con imágenes <b>muy comprimidas o pequeñas</b>, como las de Google Imágenes, entre el 17 % y el 26 % sale como <b>«dudosa»</b>. Una respuesta «dudosa» no es un indicio de IA ni de foto real.</li>
+              <li>Con imágenes <b>de la web</b>, entre una sexta parte y más de un tercio sale como <b>«dudosa»</b>. Una respuesta «dudosa» no es un indicio de IA ni de foto real.</li>
               <li>De las fotos reales de una fuente que no vio (objetos del Met) degradadas como en la web, el 12,7 % supera el umbral, aunque solo el 4 % se toma por IA con seguridad.</li>
               <li><b>Ilustraciones, capturas de pantalla y fotos muy editadas</b> (HDR, filtros) siguen siendo reales difíciles, aunque menos que en la versión anterior.</li>
-              <li>Se le escapan bastantes falsas de algunos generadores recientes: Qwen-Image (39 % detectadas), Seedream 4 (52 %), Flux 1.1 Pro (58 %) e Ideogram 3 (65 %). En OpenFake detecta el 79,7 % de las falsas y reconoce el 95,8 % de las reales.</li>
+              <li>Se le escapan bastantes falsas de algunos generadores recientes: paisajes fotorrealistas (52 % detectados), FLUX.2 klein (58 %), Qwen-Image (32 %), Seedream 4 (48 %) y Flux 1.1 Pro (57 %). En OpenFake detecta el 79,4 % de las falsas y reconoce el 96,5 % de las reales.</li>
               <li>Capturas de pantalla, recortes y filtros también mueven la probabilidad. Úsalo como un indicio, no como una prueba.</li>
             </ul>
           </div>

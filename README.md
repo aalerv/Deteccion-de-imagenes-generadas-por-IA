@@ -7,7 +7,8 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 ![Exactitud](https://img.shields.io/badge/exactitud%20generador%20no%20visto-97%2C4%25-brightgreen)
 ![F1 prueba nueva](https://img.shields.io/badge/F1%20fuentes%20y%20generadores%20nuevos-0%2C984-brightgreen)
-![F1 web](https://img.shields.io/badge/F1%20degradadas%20como%20en%20la%20web-0%2C948%E2%80%930%2C952-green)
+![F1 web](https://img.shields.io/badge/F1%20degradadas%20como%20en%20la%20web-0%2C946%E2%80%930%2C960-green)
+![F1 prueba 1898](https://img.shields.io/badge/F1%201.898%20im%C3%A1genes%20IA%202025--2026-0%2C821-yellowgreen)
 
 Un detector de imágenes sintéticas suele funcionar muy bien con el generador con el que se entrenó y bastante peor con uno nuevo. En la práctica el generador nuevo es justo el que importa, así que este proyecto mide la generalización de forma explícita: se entrena con unos generadores y se evalúa con otro que el modelo no ha visto nunca.
 
@@ -19,7 +20,9 @@ El detector usa **CLIP ViT-L/14 congelado** y tres sondas lineales sobre sus cap
 
 **Cuarta versión:** añade reales más variadas (ilustraciones, mapas y escaneos de Wikipedia y capturas de apps) y se elige con fuentes de reales que el modelo nunca ve, dando más peso a no marcar reales como IA. Con fotos reales de una fuente no vista (objetos del Met) acierta el 93,7 % de las reales en archivo original y el 72,0 % degradadas como en la web (antes 91,7 % y 64,8 %); en OpenFake sube del 71 % al 77,5 % de reales bien. A cambio detecta algo menos de falsas (97,4 % en web frente a 98,7 %). Detalle en [Cuarta versión](#cuarta-versión-menos-falsas-alarmas-con-fotos-reales).
 
-**Quinta versión, la que usa la app:** busca el mayor F1 (clase positiva: IA, siempre con tantas reales como falsas). Cambia las tres regresiones lineales por tres redes pequeñas (MLP) sobre las mismas capas de CLIP y les suma un CLIP afinado con LoRA que se entrena con la degradación web. Con una prueba nueva de fuentes y generadores que nunca había visto (Flickr30k y WikiArt frente a Kandinsky 2.2 y 3, Würstchen y Kolors) el F1 pasa de 0,886 a **0,984** con el archivo original y de 0,862 a **0,948** degradada como en la web. A cambio detecta menos falsas de algunos generadores recientes (Qwen-Image, Seedream 4, Flux 1.1 Pro) y deja más imágenes como dudosas. Detalle en [Quinta versión](#quinta-versión-más-f1-con-mlp-y-lora).
+**Quinta versión:** busca el mayor F1 (clase positiva: IA, siempre con tantas reales como falsas). Cambia las tres regresiones lineales por tres redes pequeñas (MLP) sobre las mismas capas de CLIP y les suma un CLIP afinado con LoRA que se entrena con la degradación web. Con una prueba nueva de fuentes y generadores que nunca había visto (Flickr30k y WikiArt frente a Kandinsky 2.2 y 3, Würstchen y Kolors) el F1 pasa de 0,886 a **0,984** con el archivo original y de 0,862 a **0,948** degradada como en la web. A cambio detecta menos falsas de algunos generadores recientes (Qwen-Image, Seedream 4, Flux 1.1 Pro) y deja más imágenes como dudosas. Detalle en [Quinta versión](#quinta-versión-más-f1-con-mlp-y-lora).
+
+**Sexta versión, la que usa la app:** reentrena las MLP y la LoRA con unas 3.900 imágenes de IA de 2025-2026 (paisajes, producto, estudio e ilustración) y reales del mismo tipo. En una prueba nueva de 1.898 imágenes con generadores de 2025-2026 y el formato igualado entre clases, el F1 pasa de 0,805 a **0,821**: acierta más reales (89,5 % frente a 85,6 %) con la misma detección de IA (77 %) y menos dudosas. Con los archivos originales el F1 queda igual (0,802 frente a 0,805). Detalle en [Sexta versión](#sexta-versión-ia-de-2025-2026-y-una-prueba-de-1898-imágenes).
 
 Incluye una **interfaz web** y una **API REST** que aceptan fotos en casi cualquier formato (JPEG, PNG, WEBP, BMP, GIF, TIFF, HEIC y AVIF) y responden si la imagen parece real o generada.
 
@@ -336,7 +339,100 @@ El cambio más grande está en las pinturas de WikiArt: el modelo anterior solo 
 
 **Cuántas veces se ha consultado cada prueba.** La prueba nueva, una vez (esta). Las fotos actuales y las falsas recientes de prueba, tres veces (tercera, cuarta y quinta versión); las del Met, dos. OpenFake, cinco. La prueba de Tiny-GenImage no se ha vuelto a consultar desde la tercera versión. Las pruebas que ya se habían consultado no se usaron para elegir nada en esta ronda.
 
-Es el modelo que usan la API y la interfaz (`modelos/detector.pt`, 47 MB, con los pesos de LoRA dentro). Para volver a la cuarta versión basta copiar `modelos/detector_variadas.pt` sobre `modelos/detector.pt`.
+Fue el modelo de la API y la interfaz hasta la sexta versión; se conserva como `modelos/detector_quinta.pt` (47 MB, con los pesos de LoRA dentro). La cuarta versión se conserva como `modelos/detector_variadas.pt`.
+
+## Sexta versión: IA de 2025-2026 y una prueba de 1.898 imágenes
+
+La prueba con 200 imágenes de la web (F1 0,832) mostró que fallaba con IA reciente en paisajes fotorrealistas, fotos de producto y estudio e ilustraciones. Esta ronda hace una prueba mucho más grande y reentrena con IA de 2025-2026 de esos tipos.
+
+**Prueba de 1.898 imágenes** (`scripts/test2000.py`, fuera del repositorio):
+- 949 reales y 949 generadas, cerradas con semilla fija antes de predecir.
+- Reales de siete fuentes: Flickr2K, DOCCI, Fashionpedia, Amazon Berkeley Objects, Street View, Danbooru anterior a 2021 y capturas de ScreenSpot.
+- Generadas de seis fuentes y unos doce generadores de 2025-2026: FLUX.2 klein, Z-Image Turbo, Nano Banana Pro, Gemini 3.1 Flash Image o GPT Image 2, GPT Image 1 en anime, y GPT-4o, Imagen 4 Ultra, Reve, Aurora, Ideogram, Runway Frames y HunyuanImage 2.1 de Rapidata.
+- Nueve tipos de contenido (personas, calle, comida, producto, animales, paisajes, estudio, ilustración y capturas) en la misma proporción en las dos clases.
+- Fuera todo lo que se parece (dHash, distancia de 6 o menos) a cualquier imagen de entrenamiento, validación o pruebas anteriores. Fuera también el posible contenido no apto, detectado con CLIP.
+- Ninguna fuente pasa de 200 por clase.
+- Origen y licencia de cada imagen en `origen.csv`.
+
+No llegó a 2.000: no había más candidatas válidas con los tipos igualados.
+
+Como el formato del archivo podría delatar la clase, se mide también una **copia igualada**: las dos clases con la misma mezcla de formatos (60 % JPEG, 25 % WEBP, 15 % PNG), la misma recompresión (calidad 70-95) y un lado máximo de 1024 px. La copia igualada es la cifra principal.
+
+**Datos nuevos de entrenamiento** (`scripts/sexta_datos.py`), unas 3.900 imágenes después de quitar duplicados y contenido no apto:
+- IA: FLUX.2, FLUX.2 klein 9B, Qwen-Image-2512, GPT Image 1, GPT-4o, Midjourney 6.1, Nano Banana Pro, Persona-Fluxed, ilustraciones en blanco y negro, Lumina y Recraft.
+- Reales del mismo tipo: DIV2K, FFHQ, Lamoda, productos de Amazon e ImageNet-R (dibujos, pinturas y cómics).
+- Qwen-Image-2512 y Lamoda quedan enteras para validación.
+- Las dos clases pasan por la misma recompresión.
+
+Las fuentes de la prueba, OpenFake y las 200 imágenes de la web no se usan para entrenar.
+
+**Cómo se eligió** (`scripts/sexta_ronda.py`). Se compararon, de lo más barato a lo más caro, cuatro opciones:
+- solo cambiar el umbral;
+- reentrenar las tres MLP con los datos nuevos;
+- añadir además una LoRA reentrenada una época desde la anterior;
+- la misma LoRA con más peso.
+
+El criterio fue la media del F1 medio y del peor grupo en validación, original y degradada como en la web. Los umbrales se eligieron en la mitad A y se informa con la mitad B. Además, las reales de la validación web debían acertarse al menos en un 95 %.
+
+| Modelo | Umbral | F1 mitad A | Peor grupo A | F1 mitad B | Peor grupo B | Reales bien, web (B) |
+|---|---:|---:|---:|---:|---:|---:|
+| Quinta versión | 0,58 | 0,942 | 0,857 | 0,946 | 0,864 | 93,8 % |
+| Quinta versión con otro umbral | 0,68 | 0,942 | 0,874 | 0,942 | 0,851 | 95,9 % |
+| MLP nuevas + LoRA anterior | 0,62 | 0,967 | 0,918 | 0,964 | 0,911 | 96,3 % |
+| **MLP nuevas + LoRA nueva (elegido)** | **0,62** | **0,968** | **0,924** | **0,966** | **0,920** | **96,5 %** |
+| Lo mismo con LoRA al 40 % | 0,57 | 0,969 | 0,919 | 0,971 | 0,927 | 95,6 % |
+
+Calibración de Platt y franja dudosa [0,20, 0,83) se eligieron con toda la validación. En validación las dudosas bajan mucho con las reales nuevas: del 39 % al 17 % en original y del 46 % al 23 % en web.
+
+**Resultados en la prueba de 1.898**, consultada una vez con cada modelo. Entre paréntesis, el IC del 95 % por remuestreo.
+
+| Archivos | Modelo | F1 | Exactitud | Reales bien | IA bien | Dudosas reales / IA |
+|---|---|---:|---:|---:|---:|---:|
+| Igualados | quinta versión | 0,805 (0,785-0,823) | 0,813 | 85,6 % | 77,0 % | 43 % / 44 % |
+| | **sexta versión** | **0,821** (0,803-0,840) | **0,832** | **89,5 %** | 77,0 % | **39 % / 36 %** |
+| Originales | quinta versión | **0,805** (0,785-0,826) | 0,821 | 90,5 % | **73,8 %** | 35 % / 47 % |
+| | sexta versión | 0,802 (0,782-0,822) | **0,823** | **93,0 %** | 71,5 % | **32 % / 40 %** |
+
+La mejora principal está en las reales:
+- Producto: de 83 % a 92 % de aciertos.
+- Ilustraciones de Danbooru y fotos de DOCCI: aciertan más.
+- Las ilustraciones generadas se detectan mejor: 90 % → 99 %.
+
+Lo que más se escapa con los dos modelos:
+- Paisajes generados: solo se detecta un 52 %.
+- FLUX.2 klein 4B: 58 %.
+- Producto de Gemini 3.1 Flash Image o GPT Image 2: 76 % → 69 %, empeora.
+- Las IA grandes (lado de 1281 a 2048 px) en original: 84 % → 73 %.
+
+Desglose completo en `resultados/sexta/fallos_prueba_1898.csv`.
+
+**Pruebas anteriores** con el nuevo modelo (umbral de cada uno):
+
+| Prueba | Condición | F1 quinta → sexta | Reales bien | Falsas bien | Dudosas |
+|---|---|---:|---:|---:|---:|
+| Anterior (Met, fotos actuales y falsas recientes) | original | 0,985 → **0,986** | 98,0 → **98,4 %** | **99,0** → 98,8 % | 6,5 → **6,1 %** |
+| | web | 0,952 → **0,960** | 92,9 → **95,2 %** | **97,3** → 96,7 % | 17,3 → **15,9 %** |
+| Nueva (Flickr30k y WikiArt frente a 4 generadores) | original | 0,984 → **0,987** | 97,4 → **98,2 %** | **99,4** → 99,2 % | 16,8 → **15,8 %** |
+| | web | **0,948** → 0,946 | 96,7 → **97,6 %** | **93,1** → 91,9 % | 25,8 → **23,7 %** |
+| OpenFake | original | 0,867 → **0,868** | 95,8 → **96,5 %** | **79,7** → 79,4 % | |
+| | JPEG 90 | 0,835 → **0,843** | 93,7 → **94,7 %** | 76,2 → **76,7 %** | |
+| 200 imágenes de la web (no independiente) | original | 0,832 → **0,859** | 99 → 99 % | 72 → **76 %** | |
+
+Las 200 imágenes de la web guiaron qué tipos se reforzaron en esta ronda, así que no cuentan como prueba independiente.
+
+**Qué empeora.**
+- **Con los archivos originales de la prueba grande, detecta algo menos de IA:** 73,8 % → 71,5 %. Empeora sobre todo en las imágenes grandes y en las fotos de producto de Gemini y GPT Image 2. El F1 queda igual (0,805 → 0,802).
+- **En OpenFake** detecta menos Qwen-Image (39 % → 32 %), Seedream 4 (52 % → 48 %) y Flux 1.1 Pro en JPEG 90 (79 % → 70 %). A cambio, GPT Image 1 sube de 79 % a 92 %.
+- **Sigue habiendo muchas dudosas** con imágenes de la web: entre un tercio y dos quintos de la prueba grande.
+
+**Cuántas veces se ha consultado cada prueba.**
+- La prueba de 1.898: una vez con cada modelo.
+- La prueba nueva de la quinta versión: dos veces.
+- Las fotos actuales y falsas recientes: cuatro veces.
+- Las fotos del Met: tres veces.
+- OpenFake: seis veces.
+
+Es el modelo que usan la API y la interfaz (`modelos/detector.pt`). La quinta versión se conserva como `modelos/detector_quinta.pt` (idéntica a `detector_f1.pt`). Para volver a ella basta copiarla sobre `modelos/detector.pt`.
 
 ## El atajo del formato
 
@@ -419,7 +515,7 @@ curl -F "archivo=@foto.heic" http://127.0.0.1:8000/detectar
 ```
 
 ```json
-{"veredicto": "real", "probabilidad_ia": 0.0016, "puntuacion": 0.0188, "modelo": "CLIP ViT-L/14: cabezas MLP sobre capas intermedias + afinado LoRA", "umbral": 0.58, "umbral_probabilidad": 0.5622, "franja_dudosa": [0.19, 0.84], "formato": "HEIF", "dimensiones": [500, 333]}
+{"veredicto": "real", "probabilidad_ia": 0.0016, "puntuacion": 0.0188, "modelo": "CLIP ViT-L/14: cabezas MLP sobre capas intermedias + afinado LoRA", "umbral": 0.62, "umbral_probabilidad": 0.6282, "franja_dudosa": [0.2, 0.83], "formato": "HEIF", "dimensiones": [500, 333]}
 ```
 
 Detalles:
@@ -483,6 +579,14 @@ python scripts/piloto_lora_web.py --n 200000 --epocas 2 --nombre lora_total   # 
 python scripts/f1_validacion.py --puntuar --mitades log mlp lora_total
 python scripts/evaluar_f1.py                # elige en la mitad A, guarda el modelo y consulta la prueba una vez
 python scripts/evaluar_openfake.py --modelo modelos/detector_f1.pt --nombre f1
+
+# sexta versión: prueba de 1.898 y reentreno con IA de 2025-2026 (guarda modelos/detector_sexta.pt)
+python scripts/test2000.py pool; python scripts/test2000.py tipos; python scripts/test2000.py elegir; python scripts/test2000.py igualar
+python scripts/test2000.py evaluar actual; python scripts/test2000.py global actual 0.58   # con la API en marcha
+python scripts/sexta_datos.py bajar; python scripts/sexta_datos.py indice
+python scripts/sexta_ronda.py rasgos; python scripts/sexta_ronda.py actual; python scripts/sexta_ronda.py mlp; python scripts/sexta_ronda.py lora; python scripts/sexta_ronda.py elegir
+python scripts/sexta_tests_anteriores.py; python scripts/sexta_fallos.py
+python scripts/evaluar_openfake.py --modelo modelos/detector_sexta.pt --nombre sexta
 streamlit run app.py
 ```
 
@@ -522,6 +626,11 @@ scripts/
   f1_validacion.py         validación por F1 de las cabezas (lineal y MLP), con mitades A y B
   piloto_lora_web.py       entrena el CLIP con LoRA con la cadena web
   evaluar_f1.py            quinta versión: elección, modelo de la app y prueba única
+  web_prueba.py, web_*.py  prueba con 200 imágenes de la web
+  test2000.py              sexta versión: prueba de 1.898 imágenes, copia igualada y cifras globales
+  sexta_datos.py           datos de entrenamiento de IA 2025-2026 y reales del mismo tipo
+  sexta_ronda.py           rasgos, MLP, LoRA y elección en validación de la sexta versión
+  sexta_tests_anteriores.py, sexta_fallos.py  pruebas anteriores y análisis de fallos
   resumen.py               tablas de resultados/resumen.md
 api.py, iniciar_api.bat    API REST e interfaz web (src/detector_ia/web)
 app.py                     demo en Streamlit
@@ -535,8 +644,8 @@ video/                     detector de vídeo: fotogramas, evaluación en DeepAc
 
 - **Fotos reales degradadas.** Con la reducción y la recompresión típicas de la web, el 1,5 % de las fotos reales actuales de prueba y el 12,7 % de las del Met (fuente no vista) superan el umbral; con seguridad (por encima de la franja dudosa) se toma por IA el 0,3 % y el 4,0 %. Ilustraciones, capturas de pantalla con texto, fotos con HDR o filtros y retratos son los reales más difíciles. Con los modelos anteriores, reducir la imagen a la mitad bajaba la exactitud a 0,668; la tercera versión la deja en 0,946.
 - **Otras compresiones.** La degradación web incluye WEBP, pero HEIC y AVIF solo se probaron con ejemplos sueltos: una foto real de ImageNet convertida a HEIC con la calidad por defecto de `pillow-heif` llegó a 0,72 con el modelo general. Una foto que ya nació en HEIC en un móvil no tiene esa doble compresión, pero no se ha medido.
-- **Generadores que se le escapan.** En OpenFake el F1 es 0,867 (0,835 en JPEG 90): reconoce como reales el 95,8 % de las de LAION y Pexels, pero solo detecta el 79,7 % de las falsas de 2024-2025. Las que más se le escapan son Qwen-Image (39 %), Seedream 4 (52 %), Flux 1.1 Pro (58 %) e Ideogram 3 (65 %). Con la degradación web también baja en Kandinsky 2.2 (92 %) y Würstchen (93 %).
-- **Muchas dudosas con imágenes de la web.** Con la degradación web queda en la franja dudosa entre el 17 % y el 26 % de las imágenes; para esas el veredicto es poco fiable y conviene buscar otra pista.
+- **Generadores que se le escapan.** En la prueba de 1.898 imágenes de 2025-2026 detecta el 77 % de la IA con el formato igualado; se le escapan sobre todo los paisajes fotorrealistas (52 %) y FLUX.2 klein (58 %). En OpenFake el F1 es 0,868 (0,843 en JPEG 90): reconoce como reales el 96,5 % de las de LAION y Pexels, pero solo detecta el 79,4 % de las falsas de 2024-2025. Las que más se le escapan son Qwen-Image (32 %), Seedream 4 (48 %), Flux 1.1 Pro (57 %) e Ideogram 3 (64 %).
+- **Muchas dudosas con imágenes de la web.** Con la degradación web queda en la franja dudosa entre el 16 % y el 24 % de las pruebas anteriores, y entre un tercio y dos quintos de la prueba de 1.898; para esas el veredicto es poco fiable y conviene buscar otra pista.
 - Tiny-GenImage tiene 2.500 imágenes por generador, mucho menos que GenImage completo.
 - Las reales de entrenamiento son de ImageNet, Unsplash, COCO y Open Images. Móviles recientes con procesado agresivo y escaneos no se han medido aparte.
 - Las falsas recientes son de benchmarks públicos: un generador nuevo o una imagen retocada después de generarla pueden comportarse peor que en la prueba.

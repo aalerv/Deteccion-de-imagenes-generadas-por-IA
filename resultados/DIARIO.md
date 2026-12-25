@@ -444,3 +444,11 @@ Parada (orden de Ale, 04:10 UTC): se cortó `sexta_tests_anteriores.py` a medias
 3. Análisis de fallos por tipo, generador, fuente y tamaño de los dos modelos en la prueba de 1.898 (unos 15 min, sin GPU): predicciones en `pruebas_web_2000/pred_{actual,sexta}_{original,igualada}.csv`.
 4. Si se confirma: `cp modelos/detector.pt modelos/detector_quinta.pt` y `cp modelos/detector_sexta.pt modelos/detector.pt`; README, interfaz y `CUDA_VISIBLE_DEVICES=-1 .venv/Scripts/python.exe -m pytest -q` (unos 30 min).
 5. Commit local y borrar la caché temporal de esta ronda (`cache/rasgos`, anotando tamaño) (unos 10 min).
+
+## 25-dic 09:50-11:00 (hora local): cierre de la sexta ronda
+
+- Pruebas anteriores con el modelo nuevo (`resultados/sexta/tests_anteriores.csv`): F1 0,985 → 0,986 y 0,952 → 0,960 en la anterior (original y web), 0,984 → 0,987 y 0,948 → 0,946 en la nueva. Dudosas algo menos en todas. Cuarta consulta de las fotos actuales, tercera del Met y segunda de la prueba nueva.
+- OpenFake (sexta consulta): F1 0,867 → 0,868 original y 0,835 → 0,843 en JPEG 90; reales bien 96,5 %, falsas 79,4 %. Empeoran Qwen-Image (39 → 32 %) y Seedream 4 (52 → 48 %); mejora GPT Image 1 (79 → 92 %).
+- Fallos en la prueba de 1.898 (`scripts/sexta_fallos.py`, `resultados/sexta/fallos_prueba_1898.csv`): lo peor para los dos modelos son los paisajes generados (52 %) y FLUX.2 klein (58 %); el nuevo empeora en producto de Gemini 3.1 Flash Image / GPT Image 2 y en IA grande en original, y mejora en reales de producto, DOCCI y Danbooru y en ilustraciones generadas.
+- Como el nuevo gana en validación, pasa a ser el de la API: `modelos/detector.pt` = `detector_sexta.pt` (comprobado con cmp); la quinta queda en `modelos/detector_quinta.pt` (idéntica a `detector_f1.pt`). README e interfaz actualizados; pruebas 15 de 15 bien.
+- Caché: borrada `cache/rasgos` (2 carpetas, 2,7 GB, toda de esta ronda; la de rondas anteriores ya se había borrado). Se conservan `cache/seleccion` (6,5 GB), `data/sexta` y `pruebas_web_2000`.
