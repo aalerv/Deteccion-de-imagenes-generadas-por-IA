@@ -165,19 +165,20 @@ def cmd_elegir2():
     print(o.groupby(["clase", "estado"]).size())
 
 
-def cmd_evaluar():
+def cmd_evaluar(url="http://127.0.0.1:8000/detectar", salida="web_prueba.csv"):
+    """Con otra url y salida sirve para medir otro modelo (p. ej. la API con DETECTOR_MODELO en el puerto 8001)."""
     o = pd.read_csv(SAL / "origen.csv")
     o = o[o.estado == "ok"]
     res = []
     for _, f in o.iterrows():
         ruta = SAL / f.archivo
         t = time.time()
-        r = requests.post("http://127.0.0.1:8000/detectar", files={"archivo": (ruta.name, ruta.read_bytes())}, timeout=120)
+        r = requests.post(url, files={"archivo": (ruta.name, ruta.read_bytes())}, timeout=120)
         j = r.json()
         res.append({"archivo": f.archivo, "clase": f.clase, "tipo": f.tipo, "generador": f.generador, "fuente": f.fuente,
                     "veredicto": j.get("veredicto"), "puntuacion": j.get("puntuacion"),
                     "probabilidad_ia": j.get("probabilidad_ia"), "segundos": round(time.time() - t, 3)})
-    pd.DataFrame(res).to_csv(RAIZ / "resultados" / "web_prueba.csv", index=False)
+    pd.DataFrame(res).to_csv(RAIZ / "resultados" / salida, index=False)
     print(pd.DataFrame(res).groupby(["clase", "veredicto"]).size())
 
 
@@ -231,4 +232,5 @@ def cmd_informe():
 
 
 if __name__ == "__main__":
-    {"hashes": cmd_hashes, "elegir": cmd_elegir, "elegir2": cmd_elegir2, "evaluar": cmd_evaluar, "informe": cmd_informe}[sys.argv[1]]()
+    {"hashes": cmd_hashes, "elegir": cmd_elegir, "elegir2": cmd_elegir2, "evaluar": cmd_evaluar,
+     "informe": cmd_informe}[sys.argv[1]](*sys.argv[2:])

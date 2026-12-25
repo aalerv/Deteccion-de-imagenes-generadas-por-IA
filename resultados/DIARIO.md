@@ -420,3 +420,27 @@ Estado al parar (orden de Ale: terminar OpenFake y dejar el resto para mañana):
 - Capturas de la interfaz rehechas con el modelo de la quinta versión y ejemplos de licencia libre (Met y PD12M en CC0; Midjourney 6 y DALL-E 3 de conjuntos MIT). Commit local fbbe228.
 - Prueba con imágenes de la web, sin entrenar ni ajustar nada (informe en `resultados/web_prueba_informe.md`). Wikimedia Commons dejó de servir descargas (429) y Openverse agotó su cuota diaria; se usaron conjuntos públicos con los archivos tal como se publicaron (4 fuentes de IA y 7 de reales, máximo un tercio por fuente). Lista cerrada con semilla 0 antes de predecir; 31 duplicados con imágenes ya usadas fuera. Antes de predecir se rehicieron 4 fuentes que salían repetidas (Rapidata) o de una sola clase (Food-101, mascotas, coches).
 - Resultado: F1 0,832 (IC 95 % 0,764-0,889), exactitud 0,855; reales bien 99 %, IA bien 72 %; 49 % de las IA en la franja dudosa. Fallos: paisajes fotorrealistas (Nano Banana, Seedream 4.5), ilustraciones y anime de GPT Image, fotos de estudio de Seedream 4.5; una pintura de Van Gogh tomada por IA. Reducir las imágenes grandes a 1024 px no cambia la detección.
+
+## 25-dic 00:40-04:20: sexta ronda (prueba de 1.898 y reentreno con IA 2025-2026), parada a medias
+
+Prueba nueva en `pruebas_web_2000/` (fuera de git; origen y licencias en `origen.csv`, columna `elegida`). Lista cerrada con semilla 2000 antes de predecir: 949 reales (7 fuentes) y 949 IA (6 fuentes, unos 12 generadores), tipos en la misma proporción en las dos clases, duplicados con todo lo usado antes fuera (dHash, Hamming <= 6). No llega a 2.000: no había más candidatas válidas con los tipos igualados. Las fuentes más grandes tienen 200 por clase (21 %, algo por encima del tope del 20 %). Copia igualada en `igualadas/` (misma mezcla JPEG/WEBP/PNG en las dos clases, calidad 70-95, lado máximo 1024).
+
+| prueba | modelo | F1 | exactitud | reales bien | IA bien | dudosas reales / IA |
+|---|---|---:|---:|---:|---:|---:|
+| igualada | actual (0,58) | 0,805 | 0,813 | 85,6 % | 77,0 % | 43 % / 44 % |
+| igualada | sexta (0,62) | 0,821 | 0,832 | 89,5 % | 77,0 % | 39 % / 36 % |
+| original | actual (0,58) | 0,805 | 0,821 | 90,5 % | 73,8 % | 35 % / 47 % |
+| original | sexta (0,62) | 0,802 | 0,823 | 93,0 % | 71,5 % | 32 % / 40 % |
+| pruebas_web (200) | actual | 0,832 | | 99 % | 72 % | |
+| pruebas_web (200) | sexta | 0,859 | | 99 % | 76 % | |
+
+pruebas_web ya guió esta ronda (tipos débiles), así que no es independiente.
+
+Entrenamiento: datos en `data/sexta/` (índice `indice.csv`; 1.415 IA y 1.025 reales de entrenamiento; Qwen-Image-2512 y Lamoda solo en validación). Elegido en validación MLP nuevas + LoRA nueva (umbral 0,62, Platt a=1,626 b=-0,271, franja 0,20-0,83): criterio 0,967 y peor grupo 0,922, frente a 0,944 y 0,861 del actual; reales en validación web 96,7 %. Guardado en `modelos/detector_sexta.pt` (LoRA en `modelos/lora_sexta.pt`; cabezas en `resultados/sexta/s6_*_cabezas.pt`). `modelos/detector.pt` NO se ha cambiado.
+
+Parada (orden de Ale, 04:10 UTC): se cortó `sexta_tests_anteriores.py` a medias (no escribió resultados). No queda ningún proceso ni la API abierta. Pendiente para mañana, en este orden:
+1. Tests anteriores (unos 25 min, GPU): `.venv/Scripts/python.exe -u scripts/sexta_tests_anteriores.py`
+2. OpenFake, sexta consulta (unos 20 min, GPU): `.venv/Scripts/python.exe scripts/evaluar_openfake.py --modelo modelos/detector_sexta.pt --nombre sexta`
+3. Análisis de fallos por tipo, generador, fuente y tamaño de los dos modelos en la prueba de 1.898 (unos 15 min, sin GPU): predicciones en `pruebas_web_2000/pred_{actual,sexta}_{original,igualada}.csv`.
+4. Si se confirma: `cp modelos/detector.pt modelos/detector_quinta.pt` y `cp modelos/detector_sexta.pt modelos/detector.pt`; README, interfaz y `CUDA_VISIBLE_DEVICES=-1 .venv/Scripts/python.exe -m pytest -q` (unos 30 min).
+5. Commit local y borrar la caché temporal de esta ronda (`cache/rasgos`, anotando tamaño) (unos 10 min).

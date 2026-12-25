@@ -1,0 +1,201 @@
+archivo,clase,tipo,generador,fuente,veredicto,puntuacion,probabilidad_ia,segundos
+pool/rapidata/rapidata_029.webp,ia,ia,flux-2-pro-25-11-25,rapidata,ia,1.0,1.0,0.291
+pool/rapidata/rapidata_042.webp,ia,ia,recraft-v3-24-7-25,rapidata,dudosa,0.7173,0.776,0.094
+pool/rapidata/rapidata_008.png,ia,ia,imagen-4.0-ultra-generate-exp-05-20,rapidata,ia,0.9984,1.0,0.08
+pool/rapidata/rapidata_011.jpg,ia,ia,seedream-3-24-7-25,rapidata,dudosa,0.6645,0.6985,0.063
+pool/rapidata/rapidata_036.jpg,ia,ia,hidream-I1-full,rapidata,ia,1.0,1.0,0.069
+pool/rapidata/rapidata_023.webp,ia,ia,flux-2-pro-25-11-25,rapidata,ia,1.0,1.0,0.105
+pool/rapidata/rapidata_040.webp,ia,ia,recraft-v3-24-7-25,rapidata,dudosa,0.8275,0.907,0.105
+pool/rapidata/rapidata_006.png,ia,ia,imagen-4.0-ultra-generate-exp-05-20,rapidata,ia,0.9998,1.0,0.068
+pool/rapidata/rapidata_018.jpg,ia,ia,seedream-3-24-7-25,rapidata,dudosa,0.6514,0.6782,0.071
+pool/rapidata/rapidata_039.jpg,ia,ia,hidream-I1-full,rapidata,ia,1.0,1.0,0.057
+pool/rapidata/rapidata_021.webp,ia,ia,flux-2-pro-25-11-25,rapidata,ia,0.9775,0.9972,0.076
+pool/rapidata/rapidata_043.webp,ia,ia,recraft-v3-24-7-25,rapidata,dudosa,0.686,0.7309,0.089
+pool/rapidata/rapidata_001.png,ia,ia,imagen-4.0-ultra-generate-exp-05-20,rapidata,ia,0.9893,0.9992,0.069
+pool/rapidata/rapidata_013.jpg,ia,ia,seedream-3-24-7-25,rapidata,ia,0.9962,0.9998,0.079
+pool/rapidata/rapidata_038.jpg,ia,ia,hidream-I1-full,rapidata,ia,0.8585,0.9346,0.071
+pool/rapidata/rapidata_026.webp,ia,ia,flux-2-pro-25-11-25,rapidata,dudosa,0.7931,0.8714,0.078
+pool/rapidata/rapidata_046.webp,ia,ia,recraft-v3-24-7-25,rapidata,dudosa,0.7568,0.8284,0.086
+pool/rapidata/rapidata_019.jpg,ia,ia,seedream-3-24-7-25,rapidata,ia,0.9952,0.9998,0.055
+pool/rapidata/rapidata_037.jpg,ia,ia,hidream-I1-full,rapidata,ia,1.0,1.0,0.062
+pool/rapidata/rapidata_025.webp,ia,ia,flux-2-pro-25-11-25,rapidata,real,0.0913,0.0178,0.083
+pool/rapidata/rapidata_004.png,ia,ia,imagen-4.0-ultra-generate-exp-05-20,rapidata,ia,1.0,1.0,0.075
+pool/rapidata/rapidata_032.jpg,ia,ia,hidream-I1-full,rapidata,ia,0.9927,0.9996,0.052
+pool/rapidata/rapidata_028.webp,ia,ia,flux-2-pro-25-11-25,rapidata,ia,0.9903,0.9993,0.091
+pool/rapidata/rapidata_047.webp,ia,ia,recraft-v3-24-7-25,rapidata,dudosa,0.8247,0.9043,0.087
+pool/rapidata/rapidata_002.png,ia,ia,imagen-4.0-ultra-generate-exp-05-20,rapidata,ia,0.9199,0.9758,0.065
+pool/nanobanana/nanobanana_003.png,ia,ia,nano-banana,nanobanana,ia,0.9431,0.9865,0.071
+pool/nanobanana/nanobanana_048.png,ia,ia,nano-banana,nanobanana,ia,0.9973,0.9999,0.081
+pool/nanobanana/nanobanana_030.png,ia,ia,nano-banana,nanobanana,ia,1.0,1.0,0.097
+pool/nanobanana/nanobanana_038.png,ia,ia,nano-banana,nanobanana,dudosa,0.5781,0.56,0.075
+pool/nanobanana/nanobanana_035.png,ia,ia,nano-banana,nanobanana,ia,1.0,1.0,0.08
+pool/nanobanana/nanobanana_001.png,ia,ia,nano-banana,nanobanana,dudosa,0.8071,0.8866,0.073
+pool/nanobanana/nanobanana_006.png,ia,ia,nano-banana,nanobanana,ia,1.0,1.0,0.071
+pool/nanobanana/nanobanana_023.png,ia,ia,nano-banana,nanobanana,ia,1.0,1.0,0.092
+pool/nanobanana/nanobanana_016.png,ia,ia,nano-banana,nanobanana,dudosa,0.3093,0.1711,0.076
+pool/nanobanana/nanobanana_026.png,ia,ia,nano-banana,nanobanana,ia,0.9577,0.9919,0.084
+pool/nanobanana/nanobanana_040.png,ia,ia,nano-banana,nanobanana,ia,1.0,1.0,0.102
+pool/nanobanana/nanobanana_042.png,ia,ia,nano-banana,nanobanana,ia,1.0,1.0,0.071
+pool/nanobanana/nanobanana_024.png,ia,ia,nano-banana,nanobanana,ia,1.0,1.0,0.091
+pool/nanobanana/nanobanana_008.png,ia,ia,nano-banana,nanobanana,ia,0.9895,0.9992,0.093
+pool/nanobanana/nanobanana_010.png,ia,ia,nano-banana,nanobanana,ia,0.942,0.9861,0.079
+pool/nanobanana/nanobanana_028.png,ia,ia,nano-banana,nanobanana,dudosa,0.4975,0.4285,0.098
+pool/nanobanana/nanobanana_033.png,ia,ia,nano-banana,nanobanana,ia,0.9984,1.0,0.076
+pool/nanobanana/nanobanana_007.png,ia,ia,nano-banana,nanobanana,dudosa,0.2615,0.1235,0.091
+pool/nanobanana/nanobanana_047.png,ia,ia,nano-banana,nanobanana,ia,0.9986,1.0,0.081
+pool/nanobanana/nanobanana_039.png,ia,ia,nano-banana,nanobanana,ia,0.9999,1.0,0.083
+pool/nanobanana/nanobanana_037.png,ia,ia,nano-banana,nanobanana,ia,0.9999,1.0,0.091
+pool/nanobanana/nanobanana_034.png,ia,ia,nano-banana,nanobanana,dudosa,0.4671,0.3809,0.095
+pool/nanobanana/nanobanana_019.png,ia,ia,nano-banana,nanobanana,dudosa,0.3376,0.203,0.081
+pool/nanobanana/nanobanana_020.png,ia,ia,nano-banana,nanobanana,ia,0.9888,0.9991,0.075
+pool/nanobanana/nanobanana_049.png,ia,ia,nano-banana,nanobanana,ia,1.0,1.0,0.07
+pool/gpt/gpt_048.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.9632,0.9935,0.081
+pool/gpt/gpt_001.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.461,0.3715,0.092
+pool/gpt/gpt_028.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.9355,0.9833,0.086
+pool/gpt/gpt_036.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.9,0.9645,0.091
+pool/gpt/gpt_044.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.9341,0.9827,0.079
+pool/gpt/gpt_030.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.941,0.9857,0.085
+pool/gpt/gpt_032.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.4962,0.4265,0.082
+pool/gpt/gpt_043.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.9444,0.9871,0.099
+pool/gpt/gpt_049.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.991,0.9994,0.08
+pool/gpt/gpt_041.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.654,0.6821,0.1
+pool/gpt/gpt_034.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.9118,0.9714,0.096
+pool/gpt/gpt_016.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.7219,0.7823,0.078
+pool/gpt/gpt_015.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.6989,0.7498,0.082
+pool/gpt/gpt_038.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.794,0.8724,0.082
+pool/gpt/gpt_039.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.5603,0.5307,0.091
+pool/gpt/gpt_025.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.5213,0.4668,0.081
+pool/gpt/gpt_046.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.7803,0.8568,0.08
+pool/gpt/gpt_012.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.7296,0.793,0.082
+pool/gpt/gpt_002.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.6639,0.6975,0.108
+pool/gpt/gpt_027.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.9732,0.9962,0.091
+pool/gpt/gpt_020.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.9776,0.9972,0.078
+pool/gpt/gpt_006.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.9976,0.9999,0.083
+pool/gpt/gpt_023.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.3618,0.2324,0.1
+pool/gpt/gpt_024.jpg,ia,ia,gpt-image (ChatGPT),gpt,ia,0.8731,0.9461,0.094
+pool/gpt/gpt_010.jpg,ia,ia,gpt-image (ChatGPT),gpt,dudosa,0.808,0.8874,0.09
+pool/seedream45/seedream45_033.png,ia,ia,seedream-4.5,seedream45,ia,0.9999,1.0,0.171
+pool/seedream45/seedream45_011.png,ia,ia,seedream-4.5,seedream45,dudosa,0.3995,0.2821,0.173
+pool/seedream45/seedream45_047.png,ia,ia,seedream-4.5,seedream45,dudosa,0.4883,0.4139,0.175
+pool/seedream45/seedream45_036.png,ia,ia,seedream-4.5,seedream45,dudosa,0.6675,0.703,0.16
+pool/seedream45/seedream45_027.png,ia,ia,seedream-4.5,seedream45,dudosa,0.56,0.5301,0.136
+pool/seedream45/seedream45_042.png,ia,ia,seedream-4.5,seedream45,real,0.1178,0.0281,0.193
+pool/seedream45/seedream45_003.png,ia,ia,seedream-4.5,seedream45,ia,0.9112,0.9711,0.16
+pool/seedream45/seedream45_043.png,ia,ia,seedream-4.5,seedream45,dudosa,0.5776,0.5591,0.152
+pool/seedream45/seedream45_001.png,ia,ia,seedream-4.5,seedream45,dudosa,0.7171,0.7757,0.203
+pool/seedream45/seedream45_008.png,ia,ia,seedream-4.5,seedream45,ia,0.9948,0.9997,0.182
+pool/seedream45/seedream45_031.png,ia,ia,seedream-4.5,seedream45,dudosa,0.3019,0.1633,0.176
+pool/seedream45/seedream45_022.png,ia,ia,seedream-4.5,seedream45,ia,0.8903,0.9582,0.165
+pool/seedream45/seedream45_046.png,ia,ia,seedream-4.5,seedream45,dudosa,0.5058,0.4419,0.204
+pool/seedream45/seedream45_009.png,ia,ia,seedream-4.5,seedream45,ia,0.9457,0.9876,0.191
+pool/seedream45/seedream45_021.png,ia,ia,seedream-4.5,seedream45,ia,0.847,0.9249,0.174
+pool/seedream45/seedream45_041.png,ia,ia,seedream-4.5,seedream45,dudosa,0.7137,0.771,0.187
+pool/seedream45/seedream45_025.png,ia,ia,seedream-4.5,seedream45,dudosa,0.7279,0.7905,0.186
+pool/seedream45/seedream45_032.png,ia,ia,seedream-4.5,seedream45,dudosa,0.2927,0.1537,0.183
+pool/seedream45/seedream45_040.png,ia,ia,seedream-4.5,seedream45,ia,0.9398,0.9852,0.166
+pool/seedream45/seedream45_034.png,ia,ia,seedream-4.5,seedream45,dudosa,0.208,0.0798,0.197
+pool/seedream45/seedream45_030.png,ia,ia,seedream-4.5,seedream45,dudosa,0.6073,0.6077,0.187
+pool/seedream45/seedream45_038.png,ia,ia,seedream-4.5,seedream45,dudosa,0.2634,0.1253,0.197
+pool/seedream45/seedream45_015.png,ia,ia,seedream-4.5,seedream45,dudosa,0.6587,0.6894,0.212
+pool/seedream45/seedream45_035.png,ia,ia,seedream-4.5,seedream45,ia,0.9079,0.9692,0.182
+pool/seedream45/seedream45_037.png,ia,ia,seedream-4.5,seedream45,dudosa,0.4121,0.2996,0.237
+pool/food101/food101_032.jpg,real,comida,,food101,real,0.0001,0.0,0.082
+pool/food101/food101_024.jpg,real,comida,,food101,real,0.0753,0.0128,0.071
+pool/food101/food101_038.jpg,real,comida,,food101,real,0.038,0.004,0.062
+pool/food101/food101_041.jpg,real,comida,,food101,dudosa,0.2483,0.1118,0.062
+pool/food101/food101_048.jpg,real,comida,,food101,real,0.1648,0.0516,0.062
+pool/food101/food101_033.jpg,real,comida,,food101,real,0.0,0.0,0.061
+pool/food101/food101_028.jpg,real,comida,,food101,real,0.0008,0.0,0.062
+pool/food101/food101_040.jpg,real,comida,,food101,real,0.0,0.0,0.051
+pool/food101/food101_017.jpg,real,comida,,food101,real,0.0016,0.0,0.044
+pool/food101/food101_042.jpg,real,comida,,food101,real,0.0083,0.0003,0.069
+pool/food101/food101_000.jpg,real,comida,,food101,real,0.0009,0.0,0.08
+pool/food101/food101_003.jpg,real,comida,,food101,real,0.0075,0.0003,0.055
+pool/food101/food101_026.jpg,real,comida,,food101,real,0.0,0.0,0.06
+pool/food101/food101_010.jpg,real,comida,,food101,real,0.0,0.0,0.057
+pool/food101/food101_011.jpg,real,comida,,food101,real,0.0,0.0,0.061
+pool/food101/food101_001.jpg,real,comida,,food101,real,0.0013,0.0,0.061
+pool/food101/food101_030.jpg,real,comida,,food101,dudosa,0.4645,0.3769,0.072
+pool/mascotas/mascotas_009.jpg,real,animales,,mascotas,real,0.0002,0.0,0.062
+pool/mascotas/mascotas_023.jpg,real,animales,,mascotas,real,0.0,0.0,0.062
+pool/mascotas/mascotas_002.jpg,real,animales,,mascotas,real,0.0,0.0,0.062
+pool/mascotas/mascotas_006.jpg,real,animales,,mascotas,dudosa,0.3909,0.2704,0.051
+pool/mascotas/mascotas_014.jpg,real,animales,,mascotas,real,0.0,0.0,0.064
+pool/mascotas/mascotas_032.jpg,real,animales,,mascotas,dudosa,0.2276,0.0946,0.061
+pool/mascotas/mascotas_040.jpg,real,animales,,mascotas,real,0.0,0.0,0.064
+pool/mascotas/mascotas_046.jpg,real,animales,,mascotas,real,0.0,0.0,0.066
+pool/mascotas/mascotas_042.jpg,real,animales,,mascotas,real,0.0,0.0,0.081
+pool/mascotas/mascotas_034.jpg,real,animales,,mascotas,real,0.0001,0.0,0.067
+pool/mascotas/mascotas_038.jpg,real,animales,,mascotas,real,0.0,0.0,0.055
+pool/mascotas/mascotas_025.jpg,real,animales,,mascotas,real,0.0,0.0,0.061
+pool/mascotas/mascotas_003.jpg,real,animales,,mascotas,real,0.0,0.0,0.073
+pool/mascotas/mascotas_018.jpg,real,animales,,mascotas,dudosa,0.5128,0.4531,0.058
+pool/mascotas/mascotas_031.jpg,real,animales,,mascotas,real,0.0002,0.0,0.07
+pool/mascotas/mascotas_005.jpg,real,animales,,mascotas,real,0.0017,0.0,0.063
+pool/mascotas/mascotas_012.jpg,real,animales,,mascotas,real,0.0125,0.0006,0.07
+pool/coches/coches_012.jpg,real,productos,,coches,real,0.007,0.0002,0.07
+pool/coches/coches_044.jpg,real,productos,,coches,real,0.0006,0.0,0.082
+pool/coches/coches_021.jpg,real,productos,,coches,real,0.0013,0.0,0.073
+pool/coches/coches_016.jpg,real,productos,,coches,real,0.0003,0.0,0.078
+pool/coches/coches_015.jpg,real,productos,,coches,real,0.0124,0.0006,0.072
+pool/coches/coches_023.jpg,real,productos,,coches,real,0.0041,0.0001,0.081
+pool/coches/coches_008.jpg,real,productos,,coches,real,0.0,0.0,0.071
+pool/coches/coches_013.jpg,real,productos,,coches,real,0.0001,0.0,0.051
+pool/coches/coches_028.jpg,real,productos,,coches,real,0.0001,0.0,0.061
+pool/coches/coches_041.jpg,real,productos,,coches,real,0.0508,0.0065,0.062
+pool/coches/coches_040.jpg,real,productos,,coches,real,0.1683,0.0537,0.082
+pool/coches/coches_006.jpg,real,productos,,coches,real,0.0006,0.0,0.08
+pool/coches/coches_027.jpg,real,productos,,coches,real,0.014,0.0008,0.074
+pool/coches/coches_039.jpg,real,productos,,coches,real,0.0001,0.0,0.061
+pool/coches/coches_010.jpg,real,productos,,coches,real,0.0012,0.0,0.061
+pool/coches/coches_009.jpg,real,productos,,coches,real,0.0157,0.0009,0.05
+pool/wider/wider_020.jpg,real,personas,,wider,real,0.0215,0.0015,0.071
+pool/wider/wider_008.jpg,real,personas,,wider,real,0.0573,0.008,0.061
+pool/wider/wider_039.jpg,real,personas,,wider,real,0.0044,0.0001,0.082
+pool/wider/wider_021.jpg,real,personas,,wider,real,0.033,0.0031,0.071
+pool/wider/wider_024.jpg,real,personas,,wider,real,0.1898,0.0671,0.071
+pool/wider/wider_019.jpg,real,personas,,wider,real,0.013,0.0007,0.081
+pool/wider/wider_012.jpg,real,personas,,wider,real,0.1924,0.0689,0.077
+pool/wider/wider_028.jpg,real,personas,,wider,real,0.0227,0.0017,0.076
+pool/wider/wider_005.jpg,real,personas,,wider,real,0.0002,0.0,0.091
+pool/wider/wider_006.jpg,real,personas,,wider,real,0.0203,0.0014,0.089
+pool/wider/wider_015.jpg,real,personas,,wider,real,0.0423,0.0047,0.066
+pool/wider/wider_030.jpg,real,personas,,wider,real,0.0012,0.0,0.057
+pool/wider/wider_022.jpg,real,personas,,wider,real,0.0159,0.0009,0.064
+pool/wider/wider_029.jpg,real,personas,,wider,real,0.0005,0.0,0.072
+pool/wider/wider_004.jpg,real,personas,,wider,real,0.001,0.0,0.079
+pool/wider/wider_002.jpg,real,personas,,wider,real,0.0004,0.0,0.082
+pool/wider/wider_031.jpg,real,personas,,wider,real,0.0138,0.0007,0.081
+pool/nasa/nasa_017.jpg,real,nasa,,nasa,dudosa,0.2525,0.1154,0.082
+pool/nasa/nasa_027.jpg,real,nasa,,nasa,real,0.012,0.0006,0.089
+pool/nasa/nasa_002.jpg,real,nasa,,nasa,real,0.0027,0.0001,0.064
+pool/nasa/nasa_046.jpg,real,nasa,,nasa,real,0.0209,0.0015,0.06
+pool/nasa/nasa_049.jpg,real,nasa,,nasa,real,0.0026,0.0,0.075
+pool/nasa/nasa_028.jpg,real,nasa,,nasa,real,0.0241,0.0019,0.089
+pool/nasa/nasa_020.jpg,real,nasa,,nasa,real,0.1028,0.022,0.091
+pool/nasa/nasa_030.jpg,real,nasa,,nasa,real,0.0271,0.0022,0.083
+pool/nasa/nasa_023.jpg,real,nasa,,nasa,real,0.0909,0.0177,0.095
+pool/nasa/nasa_010.jpg,real,nasa,,nasa,real,0.1121,0.0257,0.065
+pool/nasa/nasa_048.jpg,real,nasa,,nasa,real,0.0002,0.0,0.071
+pool/loc/loc_006.jpg,real,archivo,,loc,real,0.0064,0.0002,0.061
+pool/loc/loc_038.jpg,real,archivo,,loc,real,0.0182,0.0012,0.076
+pool/loc/loc_030.jpg,real,archivo,,loc,real,0.0215,0.0015,0.07
+pool/loc/loc_040.jpg,real,archivo,,loc,real,0.0133,0.0007,0.046
+pool/loc/loc_012.jpg,real,archivo,,loc,real,0.0038,0.0001,0.082
+pool/loc/loc_041.jpg,real,archivo,,loc,real,0.0061,0.0002,0.053
+pool/loc/loc_009.jpg,real,archivo,,loc,real,0.01,0.0004,0.049
+pool/loc/loc_001.jpg,real,archivo,,loc,real,0.0265,0.0022,0.063
+pool/loc/loc_036.jpg,real,archivo,,loc,real,0.1802,0.061,0.08
+pool/loc/loc_028.jpg,real,archivo,,loc,real,0.0165,0.001,0.083
+pool/loc/loc_007.jpg,real,archivo,,loc,dudosa,0.3399,0.2058,0.061
+pool/aic/aic_021.jpg,real,ilustraciones,,aic,real,0.0072,0.0003,0.071
+pool/aic/aic_049.jpg,real,ilustraciones,,aic,dudosa,0.3112,0.1732,0.061
+pool/aic/aic_047.jpg,real,ilustraciones,,aic,real,0.0799,0.0142,0.061
+pool/aic/aic_042.jpg,real,ilustraciones,,aic,real,0.1265,0.0319,0.063
+pool/aic/aic_034.jpg,real,ilustraciones,,aic,dudosa,0.2968,0.1579,0.06
+pool/aic/aic_044.jpg,real,ilustraciones,,aic,real,0.157,0.0472,0.072
+pool/aic/aic_017.jpg,real,ilustraciones,,aic,real,0.0083,0.0003,0.061
+pool/aic/aic_043.jpg,real,ilustraciones,,aic,dudosa,0.3338,0.1986,0.082
+pool/aic/aic_001.jpg,real,ilustraciones,,aic,dudosa,0.8222,0.9018,0.071
+pool/aic/aic_046.jpg,real,ilustraciones,,aic,real,0.0727,0.012,0.061
+pool/aic/aic_030.jpg,real,ilustraciones,,aic,real,0.0029,0.0001,0.05
